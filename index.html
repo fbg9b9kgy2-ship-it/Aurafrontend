@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aura v2.1 — Audited Telegram Mini App Sandbox</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -12,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    html, body { margin: 0; padding: 0; background: #090b10; color: #f3f4f6; overflow-x: hidden; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; background: #0e1118; color: #f3f4f6; overflow-x: hidden; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
@@ -233,6 +234,32 @@
   </main>
 
   <script>
+        // ---- Safe Telegram WebApp SDK init (for real iOS/Android Telegram) ----
+    (function initTelegramWebApp() {
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (!tg) return;
+        tg.ready();
+        tg.expand();
+        if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+        // Auto-hide desktop sandbox chrome when opened inside real Telegram
+        const hdr = document.querySelector('header');
+        if (hdr) hdr.style.display = 'none';
+        const inspector = document.getElementById('inspectorPanel');
+        if (inspector) inspector.style.display = 'none';
+        const phone = document.getElementById('phoneContainer');
+        if (phone) {
+          phone.style.height = '100vh';
+          phone.style.maxWidth = '100%';
+          phone.style.borderRadius = '0';
+          phone.style.border = 'none';
+          phone.style.boxShadow = 'none';
+        }
+        const main = document.querySelector('main');
+        if (main) main.style.padding = '0';
+      } catch (e) {}
+    })();
+
     // ---- Application State (Aura v2.1 — Post 5-Agent Audit) ----
     const state = {
       activeTab: 'studio', // 'studio' | 'drops' | 'raids' | 'profile'
