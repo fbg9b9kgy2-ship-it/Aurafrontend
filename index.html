@@ -271,6 +271,12 @@
     }
     .switch.on::after { transform: translateX(20px); }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+    .sup-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+    .sup-msg { padding: 9px 12px; border-radius: 13px; font-size: 12px; line-height: 1.4; max-width: 90%; }
+    .sup-ai { align-self: flex-start; background: rgba(124,58,237,0.20); border: 1px solid rgba(167,139,250,0.28); color: #f1f5f9; }
+    .sup-me { align-self: flex-end; background: rgba(56,189,248,0.22); border: 1px solid rgba(56,189,248,0.3); color: #f8fafc; }
+    .sup-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .sup-chip { white-space: nowrap; font-size: 10px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #e2e8f0; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -283,7 +289,7 @@
           <div class="brand-sub">v2.1 · Zero-CDN build</div>
         </div>
       </div>
-      <button id="topUpBtn" class="star-pill">★ <span id="starBalance">420</span></button>
+      <div class="row-gap" style="align-items:center"><button id="supportTopBtn" class="btn btn-sm btn-ghost" title="AI-поддержка">💬</button><button id="topUpBtn" class="star-pill">★ <span id="starBalance">420</span></button></div>
     </header>
 
     <main id="screen" class="content"></main>
@@ -333,6 +339,10 @@
         isGenerating: false,
         genStep: '',
         b2bOpen: false,
+        b2bAgentOn: true,
+        b2bTokenCap: 5000,
+        b2bClubPrice: 299,
+        b2bCampaigns: 1,
         refAvailable: 310,
         refHeld: 165,
         activeId: 'a1',
@@ -344,8 +354,81 @@
           { id: 'd2', preset: 'cyber_cat', name: 'Cyber Shibuya Pack', creator: '@kaito_labs', price: 85, left: 112, total: 300, emoji: '🦊', cls: 'g-cyan', owned: false },
           { id: 'd3', preset: 'anime_boss', name: 'Mythic Laser Eyes', creator: '@ton_studio', price: 220, left: 14, total: 50, emoji: '⚡', cls: 'g-violet', owned: false }
         ],
-        raid: { current: 7, target: 10, joined: false }
+        raid: { current: 7, target: 10, joined: false },
+        guilds: [
+          { name: 'Crypto Squad', xp: 48200, medal: '🥇', mine: false },
+          { name: 'Design Club TG', xp: 41950, medal: '🥈', mine: false },
+          { name: 'Aura Pioneers', xp: 38400, medal: '🥉', mine: false }
+        ]
       };
+
+      state.supportOpen = false;
+      state.supportMsgs = [
+        { role: 'ai', text: 'Привет! Я AI-поддержка Aura. Знаю всё о тарифах Stars, водяных знаках, возвратах, рефералке и B2B-кабинете. Спроси или выбери тему ниже.' }
+      ];
+
+      var SUPPORT_KB = [
+        { keys: ['водя', 'wm', 'знак', '35', 'убрать', 'hd'], ans: 'Бесплатный стикер всегда идёт с деликатным водяным знаком AURA. Снять его навсегда (512×512 HD без знака) стоит 35 ★ разово, либо выгоднее взять пакет 5 HD за 149 ★ (29.8 ★/шт).' },
+        { keys: ['оплат', 'star', 'звезд', 'купить', 'xtr', 'цен', 'тариф', 'pro'], ans: 'Все оплаты идут через официальные Telegram Stars (XTR) без привязки карт и скрытых списаний. Разовые покупки (35 ★ / 149 ★) не включают автопродление. Подписка Aura Pro: 1-й месяц 149 ★, далее 299 ★/мес (окупается с 9-го стикера).' },
+        { keys: ['возврат', 'рефанд', 'refund', 'вернут', 'ошибк'], ans: 'Если генерация не удалась из-за сбоя — квота или Stars возвращаются. При принудительном возврате Stars через стор кредиты списываются, а реферальный бонус в холде автоматически отменяется (антифрод).' },
+        { keys: ['рефер', 'друг', 'бонус', 'холд', '21', 'l1', 'l2'], ans: 'Рефералка платит 10% (L1) и 3% (L2) с подтверждённых оплат друзей. Выплаты в Stars становятся доступны после 21 дня холда — это официальное правило вывода Telegram. Саморефералы и циклы A→B→A блокируются.' },
+        { keys: ['b2b', 'бизнес', 'канал', 'агент', 'автоответ', 'api'], ans: 'B2B-кабинет скрыт внутри вкладки «Профиль» → переключатель «Для брендов / каналов». Там доступен AI-автоответчик в ЛС, аналитика выручки и тариф Business (1990 ★/мес). Все данные каналов строго изолированы.' },
+        { keys: ['квот', 'бесплат', 'видео', 'лимит', '2'], ans: 'Каждый день доступна 1 бесплатная генерация (быстрая модель + водяной знак). 2-ю бесплатную генерацию можно открыть 1 раз в сутки за просмотр короткого rewarded-видео.' }
+      ];
+
+      function aiSupportReply(q) {
+        var low = (q || '').toLowerCase();
+        for (var i = 0; i < SUPPORT_KB.length; i++) {
+          for (var j = 0; j < SUPPORT_KB[i].keys.length; j++) {
+            if (low.indexOf(SUPPORT_KB[i].keys[j]) !== -1) return SUPPORT_KB[i].ans;
+          }
+        }
+        return 'Я зафиксировал вопрос. Если он касается сбоя оплаты или нестандартной ситуации — нажми «Позвать человека», и я передам диалог оператору с номером тикета.';
+      }
+
+      function openSupport() {
+        var msgsHtml = state.supportMsgs.map(function (m) {
+          return '<div class="sup-msg ' + (m.role === 'ai' ? 'sup-ai' : 'sup-me') + '">' + m.text + '</div>';
+        }).join('');
+        var chips = ['Почему водяной знак?', 'Как оплатить Stars?', 'Возврат Stars', 'Рефералка 21 день', 'Квота и видео', 'B2B-кабинет'];
+        openModal(
+          '<div class="row-between"><div><div class="title-md">AI-поддержка Aura</div><div class="muted">Отвечает за секунду · эскалация к человеку</div></div><button id="supClose" class="btn btn-sm btn-ghost">✕</button></div>' +
+          '<div id="supList" class="sup-list">' + msgsHtml + '</div>' +
+          '<div class="sup-chips">' + chips.map(function (c) { return '<button class="sup-chip" data-sq="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+          '<div class="row-gap">' +
+            '<input id="supInput" type="text" placeholder="Задай вопрос..." style="flex:1;border-radius:11px;border:1px solid var(--border);background:rgba(0,0,0,0.4);color:#fff;padding:9px 11px;font-size:12px" />' +
+            '<button id="supSend" class="btn btn-primary" style="width:auto;padding:9px 14px">→</button>' +
+          '</div>' +
+          '<button id="supHuman" class="btn btn-ghost" style="width:100%">Позвать оператора-человека</button>'
+        );
+        var list = document.getElementById('supList');
+        if (list) list.scrollTop = list.scrollHeight;
+        document.getElementById('supClose').onclick = closeModal;
+
+        function send(text) {
+          var q = (text || '').trim();
+          if (!q) return;
+          state.supportMsgs.push({ role: 'me', text: q });
+          state.supportMsgs.push({ role: 'ai', text: aiSupportReply(q) });
+          openSupport();
+        }
+        document.getElementById('supSend').onclick = function () {
+          send(document.getElementById('supInput').value);
+        };
+        document.getElementById('supInput').onkeydown = function (e) {
+          if (e.key === 'Enter') send(this.value);
+        };
+        var chipBtns = document.querySelectorAll('[data-sq]');
+        for (var i = 0; i < chipBtns.length; i++) {
+          chipBtns[i].onclick = function () { send(this.getAttribute('data-sq')); };
+        }
+        document.getElementById('supHuman').onclick = function () {
+          var ticket = 'SUP-' + Math.floor(1000 + Math.random() * 9000);
+          state.supportMsgs.push({ role: 'ai', text: 'Тикет ' + ticket + ' создан и передан оператору. Обычно отвечаем в течение 15–30 минут.' });
+          toast('Тикет ' + ticket + ' передан в поддержку');
+          openSupport();
+        };
+      }
 
       var toastTimer = null;
       function toast(msg) {
@@ -651,10 +734,11 @@
             '<button id="btnBoostRaid" class="btn btn-gold">Буст · 25 ★</button>' +
           '</div>' +
         '</div>' +
-        '<div class="card"><div class="title-xs" style="margin-bottom:8px">Топ кланов</div>' +
-          '<div class="row-between" style="padding:6px 0"><span>🥇 Crypto Squad</span><strong style="color:#c4b5fd">48 200 XP</strong></div>' +
-          '<div class="row-between" style="padding:6px 0"><span>🥈 Design Club TG</span><strong style="color:#c4b5fd">41 950 XP</strong></div>' +
-          '<div class="row-between" style="padding:6px 0"><span>🥉 Aura Pioneers</span><strong style="color:#c4b5fd">38 400 XP</strong></div>' +
+        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
+          '<div class="row-between"><span class="title-xs">Гильдии (чаты Telegram)</span><button id="btnCreateGuild" class="btn btn-sm btn-primary" style="width:auto">+ Создать</button></div>' +
+          state.guilds.map(function (g) {
+            return '<div class="row-between" style="padding:5px 0"><span>' + g.medal + ' ' + g.name + (g.mine ? ' <em style="color:#34d399;font-size:10px">(твоя)</em>' : '') + '</span><strong style="color:#c4b5fd">' + g.xp.toLocaleString('ru-RU') + ' XP</strong></div>';
+          }).join('') +
         '</div>';
       }
 
@@ -680,10 +764,34 @@
         '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
           '<div class="row-between"><div><strong style="font-size:13px">Для брендов / каналов (B2B)</strong><div class="muted">AI-автоответчик и Stars-клуб</div></div><button id="btnB2B" class="switch ' + (state.b2bOpen ? 'on' : '') + '"></button></div>' +
           (state.b2bOpen
-            ? '<div class="grid2"><div class="stat"><div class="stat-val" style="color:#fbbf24">48 250 ★</div><div class="stat-lbl">Выручка/мес</div></div><div class="stat"><div class="stat-val">142</div><div class="stat-lbl">Подписчиков</div></div></div>' +
-              '<div class="muted">В TG Ads по $0.02/★ это <strong style="color:#38bdf8">$965</strong> рекламного бюджета (+53.8% к выводу).</div>'
+            ? '<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:10px">' +
+                '<div class="muted" style="color:#34d399;font-size:10px">🔒 RLS-изоляция каналов · Rate-limit 5 msg/мин · Dedup msg_id</div>' +
+                '<div class="grid2">' +
+                  '<div class="stat"><div class="stat-val" style="color:#fbbf24">48 250 ★</div><div class="stat-lbl">Выручка канала</div></div>' +
+                  '<div class="stat"><div class="stat-val">142</div><div class="stat-lbl">Подписчиков</div></div>' +
+                '</div>' +
+                '<div class="muted">К выводу: <strong>$627</strong> ($0.013/★) · В TG Ads: <strong style="color:#38bdf8">$965</strong> ($0.02/★, +53.8%)</div>' +
+                '<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">' +
+                  '<div class="row-between"><strong style="font-size:12px">AI-автоответчик в ЛС</strong><button id="btnB2BAgent" class="btn btn-sm ' + (state.b2bAgentOn ? 'btn-green' : 'btn-ghost') + '">' + (state.b2bAgentOn ? 'Вкл' : 'Выкл') + '</button></div>' +
+                  '<div class="row-between"><span class="muted">Дневной лимит (анти-слив)</span><strong style="font-size:11px">' + state.b2bTokenCap.toLocaleString('ru-RU') + ' ток/день</strong></div>' +
+                '</div>' +
+                '<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">' +
+                  '<div class="row-between"><strong style="font-size:12px">Закрытый клуб (Stars)</strong><strong style="color:#fbbf24;font-size:12px">' + state.b2bClubPrice + ' ★/мес</strong></div>' +
+                  '<div class="row-gap">' +
+                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="299">299 ★</button>' +
+                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="499">499 ★</button>' +
+                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="990">990 ★</button>' +
+                  '</div>' +
+                  '<div class="muted" style="font-size:10px">Комиссия Aura: 10% (' + Math.round(state.b2bClubPrice * 0.1) + ' ★) · Тебе: 90% (' + Math.round(state.b2bClubPrice * 0.9) + ' ★)</div>' +
+                '</div>' +
+                '<div class="row-gap">' +
+                  '<button id="btnB2BCampaign" class="btn btn-primary flex1">Дроп канала · 500 ★ (' + state.b2bCampaigns + ')</button>' +
+                  '<button id="btnB2BUpgrade" class="btn btn-gold flex1">' + (state.tier === 'Business' ? 'Business ✓' : 'Business · 1990 ★') + '</button>' +
+                '</div>' +
+              '</div>'
             : '') +
-        '</div>';
+        '</div>' +
+        '<button id="btnOpenSupportProf" class="btn btn-ghost" style="width:100%">💬 AI-поддержка и помощь</button>';
       }
 
       function render() {
@@ -766,6 +874,48 @@
             render();
           };
         }
+        if ((el = document.getElementById('btnCreateGuild'))) {
+          el.onclick = function () {
+            var ownedCount = 0;
+            for (var gi = 0; gi < state.guilds.length; gi++) if (state.guilds[gi].mine) ownedCount++;
+            var maxGuilds = state.tier === 'Business' ? 3 : 1;
+            if (ownedCount >= maxGuilds) {
+              toast('Лимит: ' + ownedCount + '/' + maxGuilds + ' гильдия на тарифе ' + state.tier);
+              return;
+            }
+            var isFreePro = (state.tier === 'Pro' || state.tier === 'Business') && ownedCount === 0;
+            var btnLabel = isFreePro ? 'Создать (бесплатно по ' + state.tier + ')' : 'Создать гильдию · 150 ★';
+            openModal(
+              '<div class="row-between"><div class="title-md">Создать гильдию</div><button id="gClose" class="btn btn-sm btn-ghost">✕</button></div>' +
+              '<div class="muted">Лимит: <strong>' + ownedCount + '/' + maxGuilds + '</strong> · Защита от спама: уникальное имя (3–24 симв.) и депозит <strong>150 ★</strong> (50 ★ уходит в призовой пул рейда, 100 ★ — платформе). На Pro 1-я гильдия бесплатна.</div>' +
+              '<input id="gName" type="text" maxlength="24" placeholder="Название гильдии (3–24 символа)" style="width:100%;border-radius:11px;border:1px solid var(--border);background:rgba(0,0,0,0.4);color:#fff;padding:10px;font-size:12px" />' +
+              '<button id="gSave" class="btn ' + (isFreePro ? 'btn-primary' : 'btn-gold') + '">' + btnLabel + '</button>'
+            );
+            document.getElementById('gClose').onclick = closeModal;
+            document.getElementById('gSave').onclick = function () {
+              var name = (document.getElementById('gName').value || '').trim();
+              if (name.length < 3 || name.length > 24) { toast('Название должно быть от 3 до 24 символов'); return; }
+              for (var k = 0; k < state.guilds.length; k++) {
+                if (state.guilds[k].name.toLowerCase() === name.toLowerCase()) {
+                  toast('Гильдия с таким именем уже существует');
+                  return;
+                }
+              }
+              function finalize() {
+                state.guilds.push({ name: name, xp: 100, medal: '🛡️', mine: true });
+                toast('🛡️ Гильдия «' + name + '» создана (+50 ★ в пул рейда)!');
+                render();
+              }
+              if (isFreePro) {
+                closeModal();
+                finalize();
+              } else {
+                closeModal();
+                payStars('Создание гильдии «' + name + '»', 150, finalize);
+              }
+            };
+          };
+        }
         if ((el = document.getElementById('btnBoostRaid'))) {
           el.onclick = function () {
             payStars('Буст рейда', 25, function () {
@@ -791,6 +941,42 @@
           };
         }
         if ((el = document.getElementById('btnB2B'))) el.onclick = function () { state.b2bOpen = !state.b2bOpen; render(); };
+        if ((el = document.getElementById('btnOpenSupportProf'))) el.onclick = openSupport;
+        if ((el = document.getElementById('btnB2BAgent'))) {
+          el.onclick = function () {
+            if (state.tier !== 'Business') { toast('Нужен тариф Business (1 990 ★/мес)'); return; }
+            state.b2bAgentOn = !state.b2bAgentOn;
+            toast(state.b2bAgentOn ? 'AI-агент включён (лимит ' + state.b2bTokenCap + ' ток/день)' : 'AI-агент поставлен на паузу');
+            render();
+          };
+        }
+        var cpBtns = document.querySelectorAll('[data-clubprice]');
+        for (var ci = 0; ci < cpBtns.length; ci++) {
+          cpBtns[ci].onclick = function () {
+            if (state.tier !== 'Business') { toast('Смена цены клуба доступна на Business'); return; }
+            state.b2bClubPrice = Number(this.getAttribute('data-clubprice'));
+            toast('Цена клуба обновлена: ' + state.b2bClubPrice + ' ★/мес (комиссия 10%)');
+            render();
+          };
+        }
+        if ((el = document.getElementById('btnB2BCampaign'))) {
+          el.onclick = function () {
+            payStars('Спонсорский дроп канала', 500, function () {
+              state.b2bCampaigns += 1;
+              toast('🚀 Брендированный дроп запущен!');
+            });
+          };
+        }
+        if ((el = document.getElementById('btnB2BUpgrade'))) {
+          el.onclick = function () {
+            if (state.tier === 'Business') return;
+            payStars('Aura Business (30 дн)', 1990, function () {
+              state.tier = 'Business';
+              state.cleanCredits += 120;
+              toast('🚀 Тариф Business активен (+120 HD, до 3 гильдий)!');
+            });
+          };
+        }
       }
 
       // Global binds
@@ -799,6 +985,7 @@
         navBtns[i].onclick = function () { state.tab = this.getAttribute('data-tab'); render(); };
       }
       document.getElementById('topUpBtn').onclick = openTopUp;
+      document.getElementById('supportTopBtn').onclick = openSupport;
       document.getElementById('modal').onclick = function (e) { if (e.target.id === 'modal') closeModal(); };
       document.getElementById('lightbox').onclick = function (e) { if (e.target.id === 'lightbox') closeLightbox(); };
 
