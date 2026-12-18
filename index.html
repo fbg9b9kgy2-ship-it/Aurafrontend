@@ -2,4 +2,1338 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aura v2.1 — Audited Telegram Mini App Sandbox</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html, body { margin: 0; padding: 0; background: #090b10; color: #f3f4f6; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+
+    .aura-glow {
+      background: radial-gradient(600px circle at 20% 0%, rgba(124, 58, 237, 0.24), transparent 55%),
+                  radial-gradient(500px circle at 90% 10%, rgba(56, 189, 248, 0.16), transparent 50%),
+                  #0e1118;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    .star-badge {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #111827;
+    }
+    .phone-frame {
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.12);
+    }
+    .tg-chat-dark {
+      background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.08), transparent 40%),
+                  linear-gradient(180deg, #131c2b 0%, #0f1623 100%);
+    }
+    .tg-chat-light {
+      background: linear-gradient(180deg, #dbeafe 0%, #e0f2fe 100%);
+      color: #0f172a;
+    }
+    .tg-chat-grad {
+      background: linear-gradient(135deg, #312e81 0%, #581c87 50%, #0f172a 100%);
+    }
+    .tg-bubble {
+      background: #233046;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .tg-bubble-light {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .tg-bubble-out {
+      background: linear-gradient(135deg, #2b5278 0%, #244568 100%);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+    }
+    .tg-bubble-out-light {
+      background: #effdde;
+      color: #0f172a;
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+    .log-entry { animation: fadeSlide 0.22s ease-out; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer-box {
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(139,92,246,0.22) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+    .sticker-outline {
+      filter: drop-shadow(0 0 2px rgba(255,255,255,0.92)) drop-shadow(0 6px 14px rgba(0,0,0,0.35));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090b10] text-slate-100">
+  <!-- Top Workspace Bar -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0e14]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 text-white font-bold shadow-lg">A</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="truncate text-sm font-bold tracking-tight text-white">Aura v2.1 Sandbox</h1>
+            <span class="hidden sm:inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 border border-emerald-500/25">Аудит 5 агентов внедрён</span>
+          </div>
+          <p class="truncate text-[11px] text-slate-400">Полноэкранный лайтбокс, До/После, прайсинг 35 ★, 1 free + video, антифрод и clawback</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="toggleFrameBtn" class="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition">
+          <i data-lucide="smartphone" class="h-3.5 w-3.5"></i>
+          <span id="frameLabel">Mobile</span>
+        </button>
+        <button id="toggleInspectorBtn" class="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/15 px-2.5 py-1.5 text-xs font-medium text-violet-200 hover:bg-violet-500/25 transition">
+          <i data-lucide="terminal" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">Лог API</span>
+          <span id="logCountBadge" class="rounded-full bg-violet-500 px-1.5 py-0.2 text-[10px] font-bold text-white">1</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <main class="mx-auto flex max-w-7xl flex-col lg:flex-row items-start justify-center gap-5 px-3 py-4 sm:px-5 sm:py-6">
+    <!-- Left: Telegram Mini App Preview -->
+    <div id="appStage" class="w-full flex justify-center transition-all duration-300">
+      <div id="phoneContainer" class="phone-frame relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#0e1118] aura-glow" style="height: 760px;">
+        <!-- Simulated Telegram WebApp Header -->
+        <div class="flex items-center justify-between border-b border-white/10 bg-[#0b0e14]/85 px-4 py-2.5 backdrop-blur-md">
+          <button id="tgCloseBtn" class="text-xs font-medium text-sky-400 hover:text-sky-300 transition">Закрыть</button>
+          <div class="text-center leading-tight">
+            <div class="text-xs font-bold text-white flex items-center justify-center gap-1">
+              <span>Aura Studio</span>
+              <i data-lucide="badge-check" class="h-3.5 w-3.5 text-sky-400"></i>
+            </div>
+            <div class="text-[10px] text-slate-400">v2.1 · @AuraBot</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="openTopUpBtn" class="inline-flex items-center gap-1 rounded-full star-badge px-2.5 py-1 text-[11px] font-bold shadow hover:brightness-105 transition">
+              <span>★</span>
+              <span id="headerStars">420</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrollable Screen Content -->
+        <div id="screenContent" class="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5"></div>
+
+        <!-- Bottom Navigation (4 tabs) -->
+        <nav class="border-t border-white/10 bg-[#0b0e14]/95 px-2 py-1.5 backdrop-blur-md">
+          <div class="grid grid-cols-4 gap-1" id="bottomNav">
+            <button data-tab="studio" class="nav-btn flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition text-violet-300 bg-violet-500/15">
+              <i data-lucide="sparkles" class="h-4 w-4"></i>
+              <span>Студия</span>
+            </button>
+            <button data-tab="drops" class="nav-btn flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition text-slate-400 hover:text-slate-200">
+              <i data-lucide="shopping-bag" class="h-4 w-4"></i>
+              <span>Дропы</span>
+            </button>
+            <button data-tab="raids" class="nav-btn flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition text-slate-400 hover:text-slate-200">
+              <i data-lucide="swords" class="h-4 w-4"></i>
+              <span>Рейды</span>
+            </button>
+            <button data-tab="profile" class="nav-btn flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition text-slate-400 hover:text-slate-200">
+              <i data-lucide="user" class="h-4 w-4"></i>
+              <span>Профиль</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- In-App Toast -->
+        <div id="toast" class="pointer-events-none absolute left-1/2 top-14 z-50 w-[88%] -translate-x-1/2 rounded-xl border border-white/15 bg-slate-900/95 px-3.5 py-2.5 text-center text-xs font-medium text-white opacity-0 shadow-2xl transition-all duration-200"></div>
+
+        <!-- Fullscreen Sticker Lightbox Modal (with Before/After + Theme Toggle) -->
+        <div id="lightboxOverlay" class="hidden absolute inset-0 z-50 flex flex-col justify-between bg-[#0a0d14]/98 p-4 backdrop-blur-md"></div>
+
+        <!-- In-App Payment / TopUp Modal -->
+        <div id="modalOverlay" class="hidden absolute inset-0 z-50 flex items-end justify-center bg-black/75 p-3 backdrop-blur-sm">
+          <div id="modalBox" class="w-full rounded-2xl border border-white/15 bg-[#151923] p-4 shadow-2xl"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Simulated Bot API & Security Inspector -->
+    <aside id="inspectorPanel" class="w-full lg:w-[400px] xl:w-[430px] shrink-0 space-y-3">
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Лог Backend API, Ledger & Security</h2>
+          </div>
+          <button id="clearLogsBtn" class="text-[11px] text-slate-400 hover:text-slate-200 transition">Очистить</button>
+        </div>
+
+        <!-- Quick Simulation Triggers -->
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <button id="simGuestBtn" class="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-2 text-left text-[11px] font-medium text-sky-200 hover:bg-sky-500/20 transition">
+            <div class="font-semibold">Guest Mode (@AuraBot)</div>
+            <div class="text-[10px] text-sky-300/75">Bot API 10.0 в чате</div>
+          </button>
+          <button id="simRefundBtn" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-left text-[11px] font-medium text-rose-200 hover:bg-rose-500/20 transition">
+            <div class="font-semibold">refunded_payment</div>
+            <div class="text-[10px] text-rose-300/75">Clawback + отмена холда</div>
+          </button>
+          <button id="simBusinessBtn" class="rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 py-2 text-left text-[11px] font-medium text-violet-200 hover:bg-violet-500/20 transition">
+            <div class="font-semibold">business_message</div>
+            <div class="text-[10px] text-violet-300/75">RLS + Token Bucket</div>
+          </button>
+          <button id="simResetQuotaBtn" class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-left text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 transition">
+            <div class="font-semibold">Сброс квоты</div>
+            <div class="text-[10px] text-amber-300/75">1 free + 1 rewarded</div>
+          </button>
+        </div>
+
+        <!-- Event Log Stream -->
+        <div id="webhookLogs" class="h-[340px] lg:h-[430px] overflow-y-auto rounded-xl bg-black/45 border border-white/10 p-2.5 space-y-2 font-mono text-[11px]"></div>
+      </div>
+
+      <!-- Live Unit Economics Card -->
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Экономика сессии (v2.1)</h3>
+          <span class="text-[10px] text-emerald-300">Ads: $0.02/★ · Вывод: $0.013/★</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-white/5 p-2">
+            <div id="kpiStarsSpent" class="text-sm font-bold text-amber-300">0 ★</div>
+            <div class="text-[10px] text-slate-400">Потрачено</div>
+          </div>
+          <div class="rounded-xl bg-white/5 p-2">
+            <div id="kpiNetRev" class="text-sm font-bold text-emerald-300">$0.00</div>
+            <div class="text-[10px] text-slate-400">Выплата dev</div>
+          </div>
+          <div class="rounded-xl bg-white/5 p-2">
+            <div id="kpiAdCredit" class="text-sm font-bold text-sky-300">$0.00</div>
+            <div class="text-[10px] text-slate-400">В TG Ads</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // ---- Application State (Aura v2.1 — Post 5-Agent Audit) ----
+    const state = {
+      activeTab: 'studio', // 'studio' | 'drops' | 'raids' | 'profile'
+      isMobileFrame: true,
+      inspectorOpen: true,
+      isGenerating: false,
+      genStep: '',
+      stars: 420,
+      freeQuotaLeft: 1, // Audited: 1 free gen/day (COGS <= $0.002)
+      freeQuotaMax: 1,
+      rewardedAvailable: true, // 2nd gen unlocked via Rewarded Video
+      cleanCredits: 0, // Instant bundle/referral credits
+      chatTheme: 'dark', // 'dark' | 'light' | 'grad'
+      sliderPos: 50,
+      tier: 'Free', // 'Free' | 'Pro' | 'Business'
+      spentStars: 0,
+      auraPoints: 1840,
+      selectedPreset: 'cyber_cat',
+      promptText: 'Неоновый кот в худи с наушниками',
+      activePreviewId: 'asset-init',
+      b2bExpanded: false,
+      lastChargeId: null,
+      remindedDrops: {},
+      assets: [
+        {
+          id: 'asset-init',
+          preset: 'cyber_cat',
+          label: 'Кибер-кот',
+          title: 'Неоновый кот в худи',
+          emoji: '😼',
+          grad: 'from-violet-600 to-fuchsia-600',
+          isWatermarked: true,
+          tonMinted: false
+        }
+      ],
+      drops: [
+        { id: 'drop-1', preset: 'crypto_gift', name: 'Genesis Aura Crown', creator: '@neko_art', price: 150, left: 37, total: 100, endLabel: 'До 20 декабря', emoji: '👑', grad: 'from-amber-400/30 to-violet-600/30', owned: false },
+        { id: 'drop-2', preset: 'cyber_cat', name: 'Cyber Shibuya Pack', creator: '@kaito_labs', price: 85, left: 112, total: 300, endLabel: 'До 24 декабря', emoji: '🦊', grad: 'from-cyan-400/30 to-blue-600/30', owned: false },
+        { id: 'drop-3', preset: 'anime_boss', name: 'Mythic Laser Eyes', creator: '@ton_studio', price: 220, left: 14, total: 50, endLabel: 'Лимит 50 шт.', emoji: '⚡', grad: 'from-fuchsia-400/30 to-indigo-600/30', owned: false }
+      ],
+      raid: {
+        name: 'Рейд: Crypto Squad',
+        current: 7,
+        target: 10,
+        joined: false
+      },
+      squads: [
+        { id: 'sq-1', name: 'Crypto Squad', members: 1240, score: 48200, badge: '🥇' },
+        { id: 'sq-2', name: 'Design Club TG', members: 860, score: 41950, badge: '🥈' },
+        { id: 'sq-3', name: 'Aura Pioneers', members: 615, score: 38400, badge: '🥉' }
+      ],
+      business: {
+        agentEnabled: true,
+        subPrice: 299,
+        systemPrompt: 'Ты AI-ассистент канала. Отвечай кратко и отправляй ссылку на Stars-подписку Pro (299 ★).',
+        monthlyRevenueStars: 48250,
+        activeSubscribers: 142
+      },
+      referrals: {
+        tier1: 18,
+        tier2: 43,
+        heldStars: 165, // 21-day Telegram Creator payout hold
+        availableStars: 310,
+        fraudScore: 96
+      },
+      logs: []
+    };
+
+    const PRESETS = [
+      { id: 'cyber_cat', label: 'Кибер-кот', emoji: '😼', grad: 'from-violet-600 to-fuchsia-600', prompt: 'Неоновый кот в худи с наушниками' },
+      { id: 'anime_boss', label: 'Аниме-босс', emoji: '🔥', grad: 'from-amber-500 to-rose-600', prompt: 'Харизматичный персонаж в стиле кибер-аниме' },
+      { id: 'crypto_gift', label: 'Крипто-подарок', emoji: '💎', grad: 'from-cyan-500 to-blue-600', prompt: 'Светящийся кристалл удачи для чата' }
+    ];
+
+    let revenueChart = null;
+
+    // ---- Utilities ----
+    function nowTime() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function addLog(event, payload, color = 'text-sky-300') {
+      state.logs.unshift({ time: nowTime(), event, payload, color });
+      if (state.logs.length > 60) state.logs.pop();
+      renderLogs();
+      updateKPI();
+    }
+
+    function updateKPI() {
+      document.getElementById('headerStars').textContent = state.stars.toLocaleString('ru-RU');
+      document.getElementById('logCountBadge').textContent = String(state.logs.length);
+      document.getElementById('kpiStarsSpent').textContent = `${state.spentStars} ★`;
+      document.getElementById('kpiNetRev').textContent = `$${(state.spentStars * 0.013).toFixed(2)}`;
+      document.getElementById('kpiAdCredit').textContent = `$${(state.spentStars * 0.02).toFixed(2)}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    function openModal(html) {
+      document.getElementById('modalBox').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxOverlay').classList.add('hidden');
+    }
+
+    // ---- Fullscreen Sticker Lightbox (Agent 2 fix: clickable stickers + Before/After + Themes) ----
+    function openStickerLightbox(assetId) {
+      const asset = state.assets.find(a => a.id === assetId) || state.assets[0];
+      if (!asset) return;
+      state.activePreviewId = asset.id;
+
+      const overlay = document.getElementById('lightboxOverlay');
+      const bgClass = state.chatTheme === 'light' ? 'tg-chat-light' : state.chatTheme === 'grad' ? 'tg-chat-grad' : 'tg-chat-dark';
+      const isLight = state.chatTheme === 'light';
+
+      overlay.innerHTML = `
+        <div class="flex items-center justify-between">
+          <button id="lbCloseBtn" class="inline-flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20">
+            ← Назад
+          </button>
+          <div class="flex gap-1 rounded-xl bg-white/10 p-1">
+            <button data-lb-theme="dark" class="lb-theme-btn rounded-lg px-2 py-1 text-[10px] font-semibold ${state.chatTheme === 'dark' ? 'bg-violet-500 text-white' : 'text-slate-300'}">Тёмная</button>
+            <button data-lb-theme="light" class="lb-theme-btn rounded-lg px-2 py-1 text-[10px] font-semibold ${state.chatTheme === 'light' ? 'bg-violet-500 text-white' : 'text-slate-300'}">Светлая</button>
+            <button data-lb-theme="grad" class="lb-theme-btn rounded-lg px-2 py-1 text-[10px] font-semibold ${state.chatTheme === 'grad' ? 'bg-violet-500 text-white' : 'text-slate-300'}">Град.</button>
+          </div>
+        </div>
+
+        <div class="flex-1 my-4 rounded-2xl ${bgClass} border border-white/10 p-4 flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="text-[10px] font-semibold ${isLight ? 'text-slate-600' : 'text-slate-300/80'} mb-3">
+            ${asset.isWatermarked ? 'Потяните ползунок «До / После»' : 'Чистый HD-стикер 512×512 без водяного знака'}
+          </div>
+
+          <!-- Before / After Comparison Container -->
+          <div class="relative h-56 w-56 rounded-3xl bg-gradient-to-br ${asset.grad} flex items-center justify-center shadow-2xl overflow-hidden select-none">
+            <!-- Clean (Right / Base) -->
+            <div class="text-8xl sticker-outline">${asset.emoji}</div>
+            <span class="absolute top-2.5 right-2.5 rounded-md bg-emerald-400 px-1.5 py-0.5 text-[9px] font-bold text-slate-950">HD</span>
+
+            ${asset.isWatermarked ? `
+              <!-- Watermarked Overlay (Left clipped by sliderPos) -->
+              <div id="wmClipLayer" class="absolute inset-0 bg-gradient-to-br ${asset.grad} flex items-center justify-center pointer-events-none" style="clip-path: inset(0 ${100 - state.sliderPos}% 0 0);">
+                <div class="text-8xl opacity-90">${asset.emoji}</div>
+                <div class="absolute bottom-4 left-0 right-0 text-center">
+                  <span class="rounded bg-black/55 px-2.5 py-0.5 text-[10px] font-bold tracking-widest text-white/90">AURA PREVIEW</span>
+                </div>
+              </div>
+              <!-- Divider line -->
+              <div id="wmDivider" class="absolute top-0 bottom-0 w-0.5 bg-white shadow pointer-events-none" style="left: ${state.sliderPos}%;"></div>
+            ` : ''}
+          </div>
+
+          ${asset.isWatermarked ? `
+            <input id="beforeAfterRange" type="range" min="0" max="100" value="${state.sliderPos}" class="mt-4 w-56 accent-violet-400" />
+            <div class="flex justify-between w-56 text-[10px] mt-1 ${isLight ? 'text-slate-700' : 'text-slate-300'}">
+              <span>С водяным знаком</span>
+              <span>Чистый HD</span>
+            </div>
+          ` : ''}
+
+          <div class="mt-3 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white'}">${asset.title}</div>
+          <div class="text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}">WebP 512×512 · ≤ 64 KB · Telegram Sticker Ready</div>
+        </div>
+
+        <div class="space-y-2">
+          ${asset.isWatermarked ? `
+            <button id="lbPayRemoveBtn" class="w-full rounded-xl star-badge py-3 text-xs font-bold hover:brightness-105 transition">
+              Убрать водяной знак навсегда · 35 ★
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="lbBundleBtn" class="rounded-xl border border-violet-400/35 bg-violet-500/15 py-2.5 text-[11px] font-bold text-violet-200 hover:bg-violet-500/25">
+                Пакет 5 HD · 149 ★
+              </button>
+              <button id="lbShareWmBtn" class="rounded-xl bg-white/10 py-2.5 text-[11px] font-semibold text-slate-200 hover:bg-white/20">
+                Поделиться с WM
+              </button>
+            </div>
+          ` : `
+            <button id="lbShareCleanBtn" class="w-full rounded-xl bg-sky-500 py-3 text-xs font-bold text-slate-950 hover:bg-sky-400 transition">
+              Отправить в чат (switchInlineQuery)
+            </button>
+            <button id="lbAddPackBtn" class="w-full rounded-xl border border-emerald-400/30 bg-emerald-500/15 py-2.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">
+              Добавить в свой стикерпак Telegram
+            </button>
+          `}
+        </div>
+      `;
+
+      overlay.classList.remove('hidden');
+      addLog('tma.lightbox.open', { asset_id: asset.id, back_button: 'shown', vertical_swipes: 'disabled' }, 'text-sky-300');
+
+      document.getElementById('lbCloseBtn').onclick = closeLightbox;
+      document.querySelectorAll('.lb-theme-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.chatTheme = btn.dataset.lbTheme;
+          openStickerLightbox(asset.id);
+        };
+      });
+
+      const range = document.getElementById('beforeAfterRange');
+      if (range) {
+        range.oninput = (e) => {
+          state.sliderPos = Number(e.target.value);
+          const clip = document.getElementById('wmClipLayer');
+          const div = document.getElementById('wmDivider');
+          if (clip) clip.style.clipPath = `inset(0 ${100 - state.sliderPos}% 0 0)`;
+          if (div) div.style.left = `${state.sliderPos}%`;
+        };
+      }
+
+      const payBtn = document.getElementById('lbPayRemoveBtn');
+      if (payBtn) {
+        payBtn.onclick = () => {
+          if (state.cleanCredits > 0) {
+            state.cleanCredits -= 1;
+            asset.isWatermarked = false;
+            addLog('wallet_ledger.gen_capture', { credit_used: 1, asset_id: asset.id }, 'text-emerald-300');
+            showToast('✨ Использован 1 HD-кредит из пакета!');
+            openStickerLightbox(asset.id);
+            renderScreen();
+            return;
+          }
+          processStarsPayment('remove_watermark_35', `Чистый HD-стикер (${asset.label})`, 35, asset.id, () => {
+            asset.isWatermarked = false;
+            showToast('✨ Водяной знак снят навсегда!');
+            openStickerLightbox(asset.id);
+          });
+        };
+      }
+
+      const bundleBtn = document.getElementById('lbBundleBtn');
+      if (bundleBtn) {
+        bundleBtn.onclick = () => {
+          processStarsPayment('bundle_5_hd', 'Пакет 5 чистых HD-стикеров', 149, null, () => {
+            state.cleanCredits += 5;
+            showToast('🎉 +5 HD-кредитов начислено!');
+            openStickerLightbox(asset.id);
+          });
+        };
+      }
+
+      const shareWm = document.getElementById('lbShareWmBtn');
+      if (shareWm) {
+        shareWm.onclick = () => {
+          addLog('WebApp.switchInlineQuery', { asset_id: asset.id, watermarked: true, viral_cta: true }, 'text-sky-300');
+          showToast('💬 Отправлено в чат (бесплатный виральный канал)');
+          closeLightbox();
+        };
+      }
+
+      const shareClean = document.getElementById('lbShareCleanBtn');
+      if (shareClean) {
+        shareClean.onclick = () => {
+          addLog('WebApp.switchInlineQuery', { asset_id: asset.id, watermarked: false }, 'text-sky-300');
+          showToast('💬 Чистый стикер отправлен в чат!');
+          closeLightbox();
+        };
+      }
+
+      const addPack = document.getElementById('lbAddPackBtn');
+      if (addPack) {
+        addPack.onclick = () => {
+          addLog('bot.addStickerToSet', { sticker_set: 'aura_pack_by_AuraBot', format: 'webp', size_kb: 48 }, 'text-emerald-300');
+          showToast('✅ Стикер добавлен в ваш пак Telegram (симуляция)');
+        };
+      }
+    }
+
+    // ---- Idempotent Stars Billing (Agent 1 & 5) ----
+    function processStarsPayment(productCode, title, starsCost, assetId, onSuccess) {
+      const orderId = `ord_${Math.random().toString(36).slice(2, 10)}`;
+      addLog('POST /api/billing/create-invoice', {
+        order_id: orderId,
+        product_code: productCode,
+        expected_xtr: starsCost
+      }, 'text-sky-300');
+
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl star-badge font-bold">★</span>
+              <div>
+                <div class="text-sm font-bold text-white">Telegram Stars (XTR)</div>
+                <div class="text-[11px] text-slate-400">Разовая покупка · заказ ${orderId}</div>
+              </div>
+            </div>
+            <button id="modalCancelBtn" class="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/35 p-3 text-xs space-y-1">
+            <div class="flex justify-between"><span class="text-slate-400">Товар</span><span class="font-semibold text-white">${title}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">К списанию</span><span class="font-bold text-amber-300">${starsCost} ★</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Баланс</span><span class="text-slate-200">${state.stars} ★</span></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="modalCancelBtn2" class="flex-1 rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10">Отмена</button>
+            <button id="modalPayBtn" class="flex-1 rounded-xl star-badge py-2.5 text-xs font-bold hover:brightness-105">Оплатить ${starsCost} ★</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('modalCancelBtn').onclick = closeModal;
+      document.getElementById('modalCancelBtn2').onclick = closeModal;
+      document.getElementById('modalPayBtn').onclick = () => {
+        if (state.stars < starsCost) {
+          showToast('Недостаточно Stars — пополните баланс');
+          closeModal();
+          openTopUpModal();
+          return;
+        }
+        const chargeId = `stx_${Date.now().toString(36)}`;
+        state.lastChargeId = chargeId;
+
+        addLog('POST /webhook [pre_checkout_query]', { secret: 'ok', currency: 'XTR', total_amount: starsCost, sla_ms: 82 }, 'text-amber-300');
+
+        state.stars -= starsCost;
+        state.spentStars += starsCost;
+
+        addLog('POST /webhook [successful_payment]', {
+          order_id: orderId,
+          telegram_payment_charge_id: chargeId,
+          ledger_tx: 'purchase_credit',
+          idempotent_lock: true
+        }, 'text-emerald-300');
+
+        closeModal();
+        onSuccess();
+        renderScreen();
+        updateKPI();
+      };
+    }
+
+    function openTopUpModal() {
+      const packs = [
+        { stars: 100, price: '$1.99', bonus: '' },
+        { stars: 250, price: '$4.79', bonus: '+10%' },
+        { stars: 500, price: '$9.49', bonus: '+15%' },
+        { stars: 1000, price: '$17.99', bonus: 'Хит' }
+      ];
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Пополнить Stars (симуляция)</h3>
+            <button id="closeTopUp" class="text-slate-400 hover:text-white">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${packs.map(p => `
+              <button data-pack="${p.stars}" class="topup-pack rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-amber-400/50 hover:bg-amber-500/10 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-amber-300">${p.stars} ★</span>
+                  ${p.bonus ? `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">${p.bonus}</span>` : ''}
+                </div>
+                <div class="mt-1 text-[11px] text-slate-400">${p.price} (тест)</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+      document.getElementById('closeTopUp').onclick = closeModal;
+      document.querySelectorAll('.topup-pack').forEach(btn => {
+        btn.onclick = () => {
+          const amount = Number(btn.dataset.pack);
+          state.stars += amount;
+          addLog('sandbox.stars.topup', { added: amount, balance: state.stars }, 'text-amber-300');
+          closeModal();
+          showToast(`+${amount} ★ добавлено`);
+          updateKPI();
+        };
+      });
+    }
+
+    function renderLogs() {
+      const container = document.getElementById('webhookLogs');
+      if (!state.logs.length) {
+        container.innerHTML = `<div class="text-slate-500 text-center py-6">Лог пуст.</div>`;
+        return;
+      }
+      container.innerHTML = state.logs.map(l => `
+        <div class="log-entry rounded-lg bg-white/[0.03] border border-white/5 p-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold ${l.color} truncate">${l.event}</span>
+            <span class="text-[10px] text-slate-500 shrink-0">${l.time}</span>
+          </div>
+          <pre class="mt-1 whitespace-pre-wrap break-all text-[10px] text-slate-300/90">${JSON.stringify(l.payload)}</pre>
+        </div>
+      `).join('');
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    }
+
+    // ---- Screen Renderers (v2.1) ----
+    function renderStudio() {
+      const activeAsset = state.assets.find(a => a.id === state.activePreviewId) || state.assets[0];
+      const isLight = state.chatTheme === 'light';
+      const bgClass = isLight ? 'tg-chat-light' : state.chatTheme === 'grad' ? 'tg-chat-grad' : 'tg-chat-dark';
+
+      return `
+        <!-- Live Telegram Chat Bubble Preview (clickable to open fullscreen lightbox!) -->
+        <div class="${bgClass} rounded-2xl border border-white/10 p-3 space-y-2 shadow-inner">
+          <div class="flex items-center justify-between text-[10px] px-1">
+            <span class="font-semibold ${isLight ? 'text-slate-700' : 'text-slate-200/85'}">Нажмите на стикер для полного экрана</span>
+            <button id="studioThemeToggleBtn" class="rounded-full bg-black/40 px-2 py-0.5 text-[9px] font-semibold text-sky-300 hover:bg-black/60">
+              Тема: ${state.chatTheme === 'dark' ? 'Тёмная' : state.chatTheme === 'light' ? 'Светлая' : 'Град.'}
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="max-w-[78%] ${isLight ? 'tg-bubble-light' : 'tg-bubble'} rounded-2xl rounded-tl-md px-3 py-1.5 text-[11px]">
+              Скинь свой стикер в чат 👀
+              <span class="ml-1.5 text-[9px] opacity-60">18:08</span>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="openLightboxFromBubble" class="max-w-[85%] ${isLight ? 'tg-bubble-out-light' : 'tg-bubble-out'} rounded-2xl rounded-tr-md p-2 text-right space-y-1.5 hover:brightness-105 transition">
+                ${state.isGenerating ? `
+                  <div class="shimmer-box flex h-28 w-28 flex-col items-center justify-center rounded-2xl border border-violet-400/30 text-[10px] text-violet-200 px-2 text-center">
+                    <span class="text-lg mb-1">✨</span>
+                    <span>${state.genStep}</span>
+                  </div>
+                ` : `
+                  <div class="relative mx-auto flex h-28 w-28 items-center justify-center rounded-2xl bg-gradient-to-br ${activeAsset.grad} text-5xl shadow-lg">
+                    <span class="sticker-outline">${activeAsset.emoji}</span>
+                    ${activeAsset.isWatermarked
+                      ? `<span class="absolute bottom-1.5 right-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-white/90">AURA</span>`
+                      : `<span class="absolute bottom-1.5 right-1.5 rounded bg-emerald-400 px-1.5 py-0.5 text-[9px] font-bold text-slate-950">HD</span>`}
+                  </div>
+                `}
+                <div class="flex items-center justify-between gap-2 px-0.5 text-[10px]">
+                  <span class="truncate font-medium">${activeAsset.title}</span>
+                  <span class="shrink-0 text-[9px] opacity-70">18:09 ✓✓</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            ${activeAsset.isWatermarked ? `
+              <button id="removeWmHeroBtn" class="flex-1 rounded-xl star-badge py-2 text-[11px] font-bold hover:brightness-105 transition">
+                ${state.cleanCredits > 0 ? 'Снять WM (1 HD кредит)' : 'Убрать WM · 35 ★'}
+              </button>
+            ` : `
+              <button id="inlineShareHeroBtn" class="flex-1 rounded-xl bg-sky-500 py-2 text-[11px] font-bold text-slate-950 hover:bg-sky-400 transition">
+                Отправить в чат (1 тап)
+              </button>
+            `}
+            <button id="storyShareHeroBtn" class="rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-[11px] font-semibold text-white hover:bg-black/60 transition">
+              Stories
+            </button>
+          </div>
+        </div>
+
+        <!-- Preset & Generator Card (Audited: 1 free + 1 rewarded video) -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-violet-300">AI-студия</h2>
+            <div class="text-[10px] font-semibold ${state.freeQuotaLeft > 0 ? 'text-emerald-300' : 'text-amber-300'}">
+              Квота: ${state.freeQuotaLeft}/${state.freeQuotaMax} бесплатно ${state.cleanCredits > 0 ? `· +${state.cleanCredits} HD` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            ${PRESETS.map(p => `
+              <button data-preset="${p.id}" class="preset-btn rounded-xl border px-2 py-2 text-center transition ${p.id === state.selectedPreset ? 'border-violet-400 bg-violet-500/20 text-white' : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'}">
+                <div class="text-lg leading-none">${p.emoji}</div>
+                <div class="mt-1 text-[10px] font-semibold truncate">${p.label}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <textarea id="aiPromptInput" rows="2" class="w-full resize-none rounded-xl border border-white/10 bg-black/40 p-2.5 text-xs text-white placeholder-slate-500 focus:border-violet-400 focus:outline-none" placeholder="Опишите стикер...">${state.promptText}</textarea>
+
+          ${state.freeQuotaLeft > 0 ? `
+            <button id="generateBtn" class="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 py-2.5 text-xs font-bold text-white hover:brightness-110 transition">
+              Создать бесплатно (быстрая модель + WM)
+            </button>
+          ` : state.rewardedAvailable ? `
+            <button id="rewardedGenBtn" class="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition">
+              ▶ Открыть 2-ю генерацию за видео
+            </button>
+          ` : `
+            <button id="generatePaidBtn" class="w-full rounded-xl star-badge py-2.5 text-xs font-bold hover:brightness-105 transition">
+              Создать HD без водяного знака · 35 ★
+            </button>
+          `}
+        </div>
+
+        <!-- Gallery (tap opens lightbox) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-bold text-slate-200">Ваши стикеры (${state.assets.length})</h3>
+            <span class="text-[10px] text-slate-400">Тап = полный экран</span>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${state.assets.map(a => `
+              <button data-select-asset="${a.id}" class="asset-thumb shrink-0 w-24 rounded-xl border p-2 text-left transition ${a.id === activeAsset.id ? 'border-violet-400 bg-violet-500/15' : 'border-white/10 bg-white/5 hover:bg-white/10'}">
+                <div class="relative flex h-12 w-full items-center justify-center rounded-lg bg-gradient-to-br ${a.grad} text-2xl">
+                  ${a.emoji}
+                  <span class="absolute bottom-0.5 right-0.5 rounded px-1 text-[7px] font-bold ${a.isWatermarked ? 'bg-black/70 text-white' : 'bg-emerald-400 text-black'}">
+                    ${a.isWatermarked ? 'WM' : 'HD'}
+                  </span>
+                </div>
+                <div class="mt-1 truncate text-[10px] font-semibold text-white">${a.label}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDrops() {
+      return `
+        <div class="glass-card rounded-2xl p-3.5 bg-gradient-to-r from-violet-900/35 to-indigo-900/25 border-violet-500/25">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-violet-300">Лимитированные серии</div>
+          <div class="text-sm font-bold text-white mt-0.5">Сезон 04 · Cyber Aura</div>
+          <p class="mt-1 text-[11px] text-slate-300">Честный тираж без фейковых таймеров. Нажмите «Примерить стиль», чтобы открыть пресет в Студии.</p>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.drops.map(d => `
+            <div class="glass-card rounded-2xl p-3 space-y-2.5">
+              <div class="flex items-center gap-3">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${d.grad} border border-white/10 text-3xl">${d.emoji}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="truncate text-xs font-bold text-white">${d.name}</div>
+                    <span class="shrink-0 text-[10px] font-semibold text-amber-300">${d.left} из ${d.total}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400">${d.creator} · ${d.endLabel}</div>
+                  <div class="mt-1.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-violet-400 to-cyan-400" style="width: ${Math.max(6, Math.round(((d.total - d.left) / d.total) * 100))}%"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                ${d.owned ? `
+                  <button data-mint="${d.id}" class="mint-btn flex-1 rounded-xl border border-sky-400/35 bg-sky-500/15 py-2 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25">
+                    Сминтить в TON
+                  </button>
+                  <button data-gift="${d.id}" class="gift-btn flex-1 rounded-xl bg-white/10 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
+                    Подарить
+                  </button>
+                ` : `
+                  <button data-buy="${d.id}" class="buy-drop-btn flex-1 rounded-xl star-badge py-2 text-xs font-bold hover:brightness-105">
+                    ${d.price} ★
+                  </button>
+                  <button data-try-style="${d.preset}" class="try-style-btn rounded-xl border border-white/15 bg-white/5 px-2.5 py-2 text-[10px] font-semibold text-slate-200 hover:bg-white/10">
+                    Примерить
+                  </button>
+                  <button data-remind="${d.id}" class="remind-btn rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-[10px] font-semibold ${state.remindedDrops[d.id] ? 'text-emerald-300' : 'text-slate-300'} hover:bg-white/10">
+                    ${state.remindedDrops[d.id] ? '✓' : '🔔'}
+                  </button>
+                `}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderRaids() {
+      const pct = Math.min(100, Math.round((state.raid.current / state.raid.target) * 100));
+      return `
+        <div class="glass-card rounded-2xl p-3.5 space-y-3 border-cyan-500/25 bg-gradient-to-br from-cyan-950/35 to-violet-950/30">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Групповой рейд</div>
+              <h2 class="text-sm font-bold text-white">${state.raid.name}</h2>
+            </div>
+            <span class="rounded-lg bg-cyan-500/20 px-2 py-1 text-[11px] font-bold text-cyan-200">${state.raid.current} участников</span>
+          </div>
+          <div class="space-y-1">
+            <div class="h-2.5 w-full rounded-full bg-black/40 overflow-hidden border border-white/10">
+              <div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-300">
+              <span>${state.raid.current} из ${state.raid.target} участников в рейде</span>
+              <span>${pct}%</span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button id="joinRaidBtn" class="flex-1 rounded-xl py-2.5 text-xs font-bold transition ${state.raid.joined ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/30' : 'bg-gradient-to-r from-cyan-500 to-violet-500 text-white hover:brightness-110'}">
+              ${state.raid.joined ? 'Заряд внесён ✓' : 'Внести заряд (+50 Aura)'}
+            </button>
+            <button id="boostRaidBtn" class="rounded-xl star-badge px-3 py-2.5 text-[11px] font-bold hover:brightness-105">
+              Буст · 25 ★
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Топ кланов</h3>
+          <div class="space-y-2">
+            ${state.squads.map(sq => `
+              <div class="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2.5 border border-white/5">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">${sq.badge}</span>
+                  <div>
+                    <div class="text-xs font-bold text-white">${sq.name}</div>
+                    <div class="text-[10px] text-slate-400">${sq.members.toLocaleString('ru-RU')} участников</div>
+                  </div>
+                </div>
+                <div class="text-xs font-bold text-violet-300">${sq.score.toLocaleString('ru-RU')} XP</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      const refLink = 'https://t.me/AuraBot/app?startapp=ref_884210';
+      const netUsd = (state.business.monthlyRevenueStars * 0.013).toFixed(0);
+      return `
+        <div class="glass-card rounded-2xl p-3.5 flex items-center gap-3">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-cyan-400 text-xl font-bold shadow-lg">D</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <div class="truncate text-sm font-bold text-white">Dima</div>
+              <span class="rounded-full bg-violet-500/20 border border-violet-400/30 px-2 py-0.5 text-[9px] font-bold text-violet-200">${state.tier}</span>
+            </div>
+            <div class="text-[11px] text-slate-400">Aura: ${state.auraPoints.toLocaleString('ru-RU')} · Антифрод: <span class="text-emerald-300 font-semibold">${state.referrals.fraudScore}/100</span></div>
+          </div>
+        </div>
+
+        <!-- Pro Subscription Upsell -->
+        <div class="glass-card rounded-2xl p-3.5 border-amber-400/25 bg-gradient-to-r from-amber-500/10 to-violet-500/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-white">Подписка Aura Pro</div>
+              <div class="text-[10px] text-slate-300">Окупается с 9-го стикера · 0 рекламы</div>
+            </div>
+            <span class="text-xs font-bold text-amber-300">299 ★/мес</span>
+          </div>
+          <button id="buyProPlanBtn" class="w-full rounded-xl star-badge py-2 text-xs font-bold hover:brightness-105">
+            ${state.tier === 'Pro' ? 'Pro активна ✓' : 'Попробовать Pro (1-й мес 149 ★)'}
+          </button>
+        </div>
+
+        <!-- Audited Referral Ledger (L1 10% / L2 3% + 21d Telegram hold) -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Рефералка (L1 / L2)</h3>
+            <span class="text-[10px] text-slate-400">10% / 3% +2 HD</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-white/5 p-2">
+              <div class="text-sm font-bold text-white">${state.referrals.tier1}/${state.referrals.tier2}</div>
+              <div class="text-[10px] text-slate-400">L1 / L2</div>
+            </div>
+            <div class="rounded-xl bg-white/5 p-2">
+              <div class="text-sm font-bold text-slate-300">${state.referrals.heldStars} ★</div>
+              <div class="text-[10px] text-slate-400">Холд 21 дн</div>
+            </div>
+            <div class="rounded-xl bg-white/5 p-2">
+              <div class="text-sm font-bold text-emerald-300">${state.referrals.availableStars} ★</div>
+              <div class="text-[10px] text-slate-400">Доступно</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 rounded-xl bg-black/40 border border-white/10 p-2">
+            <span class="truncate text-[10px] font-mono text-slate-300 flex-1">${refLink}</span>
+            <button id="copyRefBtn" class="shrink-0 rounded-lg bg-violet-500/25 px-2.5 py-1 text-[10px] font-bold text-violet-200 hover:bg-violet-500/35">Копировать</button>
+          </div>
+          <button id="claimRefBonusBtn" class="w-full rounded-xl border border-emerald-500/30 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition">
+            Забрать доступные ${state.referrals.availableStars} ★
+          </button>
+        </div>
+
+        <!-- Hidden B2B Switch inside Profile -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-3 border-violet-500/25">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white">Для брендов / каналов (B2B)</div>
+              <div class="text-[10px] text-slate-400">RLS-изоляция и AI-автоответчик</div>
+            </div>
+            <button id="toggleB2BSectionBtn" class="relative h-6 w-11 shrink-0 rounded-full transition ${state.b2bExpanded ? 'bg-violet-500' : 'bg-slate-600'}">
+              <span class="block h-5 w-5 rounded-full bg-white shadow transform transition ${state.b2bExpanded ? 'translate-x-5' : 'translate-x-0.5'}"></span>
+            </button>
+          </div>
+
+          ${state.b2bExpanded ? `
+            <div class="space-y-3 pt-2 border-t border-white/10">
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-xl bg-white/5 p-2.5 border border-white/5">
+                  <div class="text-[10px] text-slate-400">Выручка / мес</div>
+                  <div class="text-sm font-bold text-amber-300 mt-0.5">${state.business.monthlyRevenueStars.toLocaleString('ru-RU')} ★</div>
+                  <div class="text-[10px] text-emerald-300">≈ $${netUsd} (в Ads: $${(state.business.monthlyRevenueStars * 0.02).toFixed(0)})</div>
+                </div>
+                <div class="rounded-xl bg-white/5 p-2.5 border border-white/5">
+                  <div class="text-[10px] text-slate-400">Подписчиков</div>
+                  <div class="text-sm font-bold text-white mt-0.5">${state.business.activeSubscribers}</div>
+                  <div class="text-[10px] text-sky-300">${state.business.subPrice} ★/мес</div>
+                </div>
+              </div>
+              <div class="relative h-32 rounded-xl bg-black/30 p-2 border border-white/5">
+                <canvas id="bizChart"></canvas>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function mountBusinessChart() {
+      const canvas = document.getElementById('bizChart');
+      if (!canvas || !window.Chart) return;
+      if (revenueChart) { revenueChart.destroy(); revenueChart = null; }
+      revenueChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+          datasets: [{
+            label: 'Stars',
+            data: [4200, 5100, 6400, 5900, 8200, 9150, 9300],
+            borderColor: '#a78bfa',
+            backgroundColor: 'rgba(167, 139, 250, 0.16)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 2.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+          }
+        }
+      });
+    }
+
+    function renderScreen() {
+      const content = document.getElementById('screenContent');
+      if (state.activeTab === 'studio') content.innerHTML = renderStudio();
+      else if (state.activeTab === 'drops') content.innerHTML = renderDrops();
+      else if (state.activeTab === 'raids') content.innerHTML = renderRaids();
+      else if (state.activeTab === 'profile') content.innerHTML = renderProfile();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition ${active ? 'text-violet-300 bg-violet-500/15' : 'text-slate-400 hover:text-slate-200'}`;
+      });
+
+      bindScreenEvents();
+      if (state.activeTab === 'profile' && state.b2bExpanded) mountBusinessChart();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function runGeneration(isWatermarked) {
+      if (state.isGenerating) return;
+      const p = PRESETS.find(x => x.id === state.selectedPreset) || PRESETS[0];
+      state.isGenerating = true;
+      state.genStep = 'Рисуем контур...';
+      renderScreen();
+
+      setTimeout(() => {
+        state.genStep = 'Настраиваем свет...';
+        renderScreen();
+      }, 450);
+
+      setTimeout(() => {
+        state.genStep = 'Финальный рендер...';
+        renderScreen();
+      }, 900);
+
+      setTimeout(() => {
+        const newId = `asset_${Date.now().toString(36)}`;
+        state.assets.unshift({
+          id: newId,
+          preset: p.id,
+          label: p.label,
+          title: (state.promptText || p.prompt).slice(0, 28),
+          emoji: p.emoji,
+          grad: p.grad,
+          isWatermarked,
+          tonMinted: false
+        });
+        state.activePreviewId = newId;
+        state.auraPoints += 40;
+        state.isGenerating = false;
+        addLog('POST /api/studio/generate [202→done]', {
+          queue: isWatermarked ? 'free' : 'paid',
+          lua_quota_ok: true,
+          is_watermarked: isWatermarked,
+          free_quota_left: state.freeQuotaLeft
+        }, 'text-violet-300');
+        showToast(`${p.emoji} Стикер готов! Нажмите, чтобы открыть на весь экран`);
+        renderScreen();
+      }, 1350);
+    }
+
+    function bindScreenEvents() {
+      const activeAsset = state.assets.find(a => a.id === state.activePreviewId) || state.assets[0];
+
+      const themeBtn = document.getElementById('studioThemeToggleBtn');
+      if (themeBtn) {
+        themeBtn.onclick = () => {
+          const order = ['dark', 'light', 'grad'];
+          state.chatTheme = order[(order.indexOf(state.chatTheme) + 1) % order.length];
+          renderScreen();
+        };
+      }
+
+      const openLb = document.getElementById('openLightboxFromBubble');
+      if (openLb) openLb.onclick = () => openStickerLightbox(activeAsset.id);
+
+      const rmWmHero = document.getElementById('removeWmHeroBtn');
+      if (rmWmHero) rmWmHero.onclick = () => openStickerLightbox(activeAsset.id);
+
+      const inlineHero = document.getElementById('inlineShareHeroBtn');
+      if (inlineHero) {
+        inlineHero.onclick = () => {
+          addLog('WebApp.switchInlineQuery', { asset_id: activeAsset.id, format: 'webp' }, 'text-sky-300');
+          showToast('💬 Открыт выбор чата для отправки');
+        };
+      }
+
+      const storyHero = document.getElementById('storyShareHeroBtn');
+      if (storyHero) {
+        storyHero.onclick = () => {
+          state.auraPoints += 100;
+          addLog('WebApp.shareToStory', { asset_id: activeAsset.id, ratio: '9:16' }, 'text-sky-300');
+          showToast('📲 Передано в Telegram Stories (+100 Aura)');
+        };
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.selectedPreset = btn.dataset.preset;
+          const p = PRESETS.find(x => x.id === state.selectedPreset);
+          if (p) state.promptText = p.prompt;
+          renderScreen();
+        };
+      });
+
+      const promptInput = document.getElementById('aiPromptInput');
+      if (promptInput) promptInput.oninput = (e) => { state.promptText = e.target.value; };
+
+      const genBtn = document.getElementById('generateBtn');
+      if (genBtn) {
+        genBtn.onclick = () => {
+          if (state.freeQuotaLeft > 0) {
+            state.freeQuotaLeft -= 1;
+            runGeneration(true);
+          }
+        };
+      }
+
+      const rewBtn = document.getElementById('rewardedGenBtn');
+      if (rewBtn) {
+        rewBtn.onclick = () => {
+          state.rewardedAvailable = false;
+          addLog('adtech.rewarded_video.completed', { eCPM: '$2.80', reward: '2nd_free_gen' }, 'text-emerald-300');
+          showToast('▶ Видео просмотрено — запускаем генерацию!');
+          runGeneration(true);
+        };
+      }
+
+      const paidGenBtn = document.getElementById('generatePaidBtn');
+      if (paidGenBtn) {
+        paidGenBtn.onclick = () => {
+          processStarsPayment('gen_hd_35', 'HD-стикер без водяного знака', 35, null, () => runGeneration(false));
+        };
+      }
+
+      document.querySelectorAll('.asset-thumb').forEach(btn => {
+        btn.onclick = () => openStickerLightbox(btn.dataset.selectAsset);
+      });
+
+      // Drops Events
+      document.querySelectorAll('.buy-drop-btn').forEach(btn => {
+        btn.onclick = () => {
+          const drop = state.drops.find(d => d.id === btn.dataset.buy);
+          if (!drop) return;
+          processStarsPayment('drop_reserve', `Дроп: ${drop.name}`, drop.price, drop.id, () => {
+            drop.owned = true;
+            drop.left = Math.max(0, drop.left - 1);
+            showToast(`🎉 Вы купили ${drop.name}!`);
+          });
+        };
+      });
+
+      document.querySelectorAll('.try-style-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.selectedPreset = btn.dataset.tryStyle;
+          const p = PRESETS.find(x => x.id === state.selectedPreset);
+          if (p) state.promptText = p.prompt;
+          state.activeTab = 'studio';
+          renderScreen();
+          showToast('Стиль загружен в Студию!');
+        };
+      });
+
+      document.querySelectorAll('.remind-btn').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.remind;
+          state.remindedDrops[id] = !state.remindedDrops[id];
+          addLog('drop.reminder.opt_in', { drop_id: id, enabled: state.remindedDrops[id] }, 'text-sky-300');
+          renderScreen();
+        };
+      });
+
+      document.querySelectorAll('.mint-btn').forEach(btn => {
+        btn.onclick = () => {
+          const drop = state.drops.find(d => d.id === btn.dataset.mint);
+          if (!drop) return;
+          addLog('ton_connect.mint_nft', { asset: drop.name, fee_ton: 0.04 }, 'text-sky-300');
+          showToast(`💎 Минт ${drop.name} отправлен в TON Connect`);
+        };
+      });
+
+      document.querySelectorAll('.gift-btn').forEach(btn => {
+        btn.onclick = () => {
+          const drop = state.drops.find(d => d.id === btn.dataset.gift);
+          if (!drop) return;
+          addLog('bot.sendGift', { gift: drop.name, conversion_est: '30%+' }, 'text-violet-300');
+          showToast(`🎁 Подарок ${drop.name} отправлен!`);
+        };
+      });
+
+      // Raids Events
+      const raidBtn = document.getElementById('joinRaidBtn');
+      if (raidBtn) {
+        raidBtn.onclick = () => {
+          if (state.raid.joined) return;
+          state.raid.joined = true;
+          state.raid.current = Math.min(state.raid.target, state.raid.current + 1);
+          state.auraPoints += 50;
+          state.squads[0].score += 250;
+          addLog('POST /api/raids/charge', { unique_constraint: 'ok', participants: state.raid.current }, 'text-cyan-300');
+          showToast('⚡ Заряд внесён в общий рейд!');
+          renderScreen();
+        };
+      }
+
+      const boostRaid = document.getElementById('boostRaidBtn');
+      if (boostRaid) {
+        boostRaid.onclick = () => {
+          processStarsPayment('raid_boost', 'Буст рейда (Crypto Squad)', 25, null, () => {
+            state.raid.current = Math.min(state.raid.target, state.raid.current + 1);
+            state.squads[0].score += 500;
+            showToast('🚀 Рейд ускорен!');
+          });
+        };
+      }
+
+      // Profile Events
+      const buyPro = document.getElementById('buyProPlanBtn');
+      if (buyPro) {
+        buyPro.onclick = () => {
+          if (state.tier === 'Pro') return;
+          processStarsPayment('sub_pro_intro', 'Aura Pro (1-й мес 149 ★ → 299 ★)', 149, null, () => {
+            state.tier = 'Pro';
+            state.cleanCredits += 10;
+            showToast('🚀 Подписка Pro активна! +10 HD-кредитов');
+          });
+        };
+      }
+
+      const copyRef = document.getElementById('copyRefBtn');
+      if (copyRef) {
+        copyRef.onclick = () => copyText('https://t.me/AuraBot/app?startapp=ref_884210', 'Ссылка скопирована (+2 HD обоим)');
+      }
+
+      const claimBonus = document.getElementById('claimRefBonusBtn');
+      if (claimBonus) {
+        claimBonus.onclick = () => {
+          if (state.referrals.availableStars <= 0) return;
+          const amt = state.referrals.availableStars;
+          state.stars += amt;
+          state.referrals.availableStars = 0;
+          addLog('POST /api/referrals/claim', { amount_xtr: amt, hold_verified: '21d' }, 'text-emerald-300');
+          showToast(`+${amt} ★ зачислено на баланс`);
+          renderScreen();
+          updateKPI();
+        };
+      }
+
+      const toggleB2B = document.getElementById('toggleB2BSectionBtn');
+      if (toggleB2B) {
+        toggleB2B.onclick = () => {
+          state.b2bExpanded = !state.b2bExpanded;
+          renderScreen();
+        };
+      }
+    }
+
+    // ---- Global Controls ----
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        renderScreen();
+      });
+    });
+
+    document.getElementById('openTopUpBtn').addEventListener('click', openTopUpModal);
+    document.getElementById('tgCloseBtn').addEventListener('click', () => {
+      addLog('tma.close', { closing_confirmation: true }, 'text-slate-400');
+      showToast('Защита от случайного закрытия активна');
+    });
+
+    document.getElementById('toggleFrameBtn').addEventListener('click', () => {
+      state.isMobileFrame = !state.isMobileFrame;
+      const phone = document.getElementById('phoneContainer');
+      const label = document.getElementById('frameLabel');
+      if (state.isMobileFrame) {
+        phone.classList.add('max-w-[420px]', 'rounded-[28px]');
+        phone.classList.remove('max-w-3xl', 'rounded-2xl');
+        label.textContent = 'Mobile';
+      } else {
+        phone.classList.remove('max-w-[420px]', 'rounded-[28px]');
+        phone.classList.add('max-w-3xl', 'rounded-2xl');
+        label.textContent = 'Wide';
+      }
+    });
+
+    document.getElementById('toggleInspectorBtn').addEventListener('click', () => {
+      state.inspectorOpen = !state.inspectorOpen;
+      document.getElementById('inspectorPanel').classList.toggle('hidden', !state.inspectorOpen);
+    });
+
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      state.logs = [];
+      renderLogs();
+      updateKPI();
+    });
+
+    document.getElementById('simGuestBtn').addEventListener('click', () => {
+      addLog('BotAPI10.0.guest_mode', { mention: '@AuraBot кибер-кот', preview_sent: true }, 'text-sky-300');
+      showToast('Guest Mode: ответ отправлен без добавления в чат');
+    });
+
+    document.getElementById('simRefundBtn').addEventListener('click', () => {
+      const charge = state.lastChargeId || 'stx_demo_001';
+      addLog('POST /webhook [refunded_payment]', {
+        telegram_payment_charge_id: charge,
+        wallet_action: 'debt_logged_and_frozen',
+        referral_hold_status: 'cancelled_refund'
+      }, 'text-rose-300');
+      showToast('Clawback: холд реферала отменён при возврате');
+    });
+
+    document.getElementById('simBusinessBtn').addEventListener('click', () => {
+      addLog('POST /webhook/business_message', {
+        rls_tenant: 'conn_918273',
+        rate_limit: '1/5 min',
+        dedup_msg_id: 'ok'
+      }, 'text-violet-300');
+      showToast('B2B-сообщение изолировано через RLS');
+    });
+
+    document.getElementById('simResetQuotaBtn').addEventListener('click', () => {
+      state.freeQuotaLeft = 1;
+      state.rewardedAvailable = true;
+      addLog('redis.lua.quota_reset', { free_left: 1, rewarded: true }, 'text-amber-300');
+      showToast('Квота сброшена: 1 free + 1 за видео');
+      renderScreen();
+    });
+
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+
+    // ---- Init ----
+    addLog('POST /api/auth/tma', { hmac_sha256: 'valid', replay_guard: 'SETNX used_hash', jwt_ttl: '15m' }, 'text-emerald-300');
+    renderScreen();
+    updateKPI();
+  </script>
+</body>
+</html>
