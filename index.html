@@ -279,7 +279,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style></head><body><div class="app"><header class="topbar"><div class="brand"><div class="logo">A</div><div><div class="brand-title">Aura Studio</div><div class="brand-sub">v2.6.1 · Тестовая версия</div></div></div><div class="row-gap"><button class="btn btn-ghost btn-sm" id="topSupport">💬</button><span class="star-pill" id="creditCount">— HD</span></div></header><div class="status" id="status" hidden></div><div class="status row-between" id="orderStatus" hidden><span>Заказ ожидает подтверждения</span><button class="btn btn-sm btn-ghost" id="checkOrder">Проверить</button></div><main class="content" id="screen"></main><nav class="nav"><button data-tab="studio"><span class="nav-ico">✨</span>Студия</button><button data-tab="drops"><span class="nav-ico">🛍️</span>Дропы</button><button data-tab="raids"><span class="nav-ico">⚔️</span>Рейды</button><button data-tab="profile"><span class="nav-ico">👤</span>Профиль</button></nav></div><div class="overlay hidden" id="modal"></div><div class="toast" id="toast"></div>
 <script>// Set ONLY to an HTTPS Aura deployment you control before releasing this file.
 // Never accept a URL from query parameters/localStorage: initData is sensitive.
-const API_BASE = '';
+const API_BASE = 'https://aura-api-staging-f1206148.up.railway.app';
 const tg = window.Telegram?.WebApp;
 const $ = id => document.getElementById(id);
 const presets = [
