@@ -1,11 +1,7 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Aura — AI Sticker Studio</title>
-  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
-  <style>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aura — AI Sticker Studio</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
     :root {
       --bg: #0c0f16;
       --card: rgba(255, 255, 255, 0.055);
@@ -277,721 +273,160 @@
     .sup-me { align-self: flex-end; background: rgba(56,189,248,0.22); border: 1px solid rgba(56,189,248,0.3); color: #f8fafc; }
     .sup-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .sup-chip { white-space: nowrap; font-size: 10px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #e2e8f0; cursor: pointer; }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div>
-          <div class="brand-title">Aura Studio</div>
-          <div class="brand-sub">v2.1 · Zero-CDN build</div>
-        </div>
-      </div>
-      <div class="row-gap" style="align-items:center"><button id="supportTopBtn" class="btn btn-sm btn-ghost" title="AI-поддержка">💬</button><button id="topUpBtn" class="star-pill">★ <span id="starBalance">420</span></button></div>
-    </header>
-
-    <main id="screen" class="content"></main>
-
-    <nav class="nav" id="nav">
-      <button data-tab="studio" class="active"><span class="nav-ico">✨</span><span>Студия</span></button>
-      <button data-tab="drops"><span class="nav-ico">🛍️</span><span>Дропы</span></button>
-      <button data-tab="raids"><span class="nav-ico">⚔️</span><span>Рейды</span></button>
-      <button data-tab="profile"><span class="nav-ico">👤</span><span>Профиль</span></button>
-    </nav>
-  </div>
-
-  <div id="lightbox" class="overlay hidden"></div>
-  <div id="modal" class="overlay hidden"></div>
-  <div id="toast" class="toast"></div>
-
-  <script>
-    (function () {
-      // Safe Telegram WebApp initialization (works even if opened in Safari)
-      try {
-        var tg = window.Telegram && window.Telegram.WebApp;
-        if (tg) {
-          tg.ready();
-          tg.expand();
-          if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
-        }
-      } catch (e) {}
-
-      var PRESETS = [
-        { id: 'cyber_cat', label: 'Кибер-кот', emoji: '😼', cls: 'g-violet', prompt: 'Неоновый кот в худи с наушниками' },
-        { id: 'anime_boss', label: 'Аниме-босс', emoji: '🔥', cls: 'g-amber', prompt: 'Харизматичный герой в стиле кибер-аниме' },
-        { id: 'crypto_gift', label: 'Подарок', emoji: '💎', cls: 'g-cyan', prompt: 'Светящийся кристалл удачи для чата' }
-      ];
-
-      var state = {
-        tab: 'studio',
-        stars: 420,
-        freeQuotaLeft: 1,
-        rewardedAvailable: true,
-        cleanCredits: 0,
-        tier: 'Free',
-        aura: 1840,
-        chatTheme: 'dark',
-        sliderPos: 50,
-        selectedPreset: 'cyber_cat',
-        prompt: 'Неоновый кот в худи с наушниками',
-        isGenerating: false,
-        genStep: '',
-        b2bOpen: false,
-        b2bAgentOn: true,
-        b2bTokenCap: 5000,
-        b2bClubPrice: 299,
-        b2bCampaigns: 1,
-        refAvailable: 310,
-        refHeld: 165,
-        activeId: 'a1',
-        assets: [
-          { id: 'a1', preset: 'cyber_cat', label: 'Кибер-кот', title: 'Неоновый кот в худи', emoji: '😼', cls: 'g-violet', wm: true }
-        ],
-        drops: [
-          { id: 'd1', preset: 'crypto_gift', name: 'Genesis Aura Crown', creator: '@neko_art', price: 150, left: 37, total: 100, emoji: '👑', cls: 'g-amber', owned: false },
-          { id: 'd2', preset: 'cyber_cat', name: 'Cyber Shibuya Pack', creator: '@kaito_labs', price: 85, left: 112, total: 300, emoji: '🦊', cls: 'g-cyan', owned: false },
-          { id: 'd3', preset: 'anime_boss', name: 'Mythic Laser Eyes', creator: '@ton_studio', price: 220, left: 14, total: 50, emoji: '⚡', cls: 'g-violet', owned: false }
-        ],
-        raid: { current: 7, target: 10, joined: false },
-        guilds: [
-          { name: 'Crypto Squad', xp: 48200, medal: '🥇', mine: false },
-          { name: 'Design Club TG', xp: 41950, medal: '🥈', mine: false },
-          { name: 'Aura Pioneers', xp: 38400, medal: '🥉', mine: false }
-        ]
-      };
-
-      state.supportOpen = false;
-      state.supportMsgs = [
-        { role: 'ai', text: 'Привет! Я AI-поддержка Aura. Знаю всё о тарифах Stars, водяных знаках, возвратах, рефералке и B2B-кабинете. Спроси или выбери тему ниже.' }
-      ];
-
-      var SUPPORT_KB = [
-        { keys: ['водя', 'wm', 'знак', '35', 'убрать', 'hd'], ans: 'Бесплатный стикер всегда идёт с деликатным водяным знаком AURA. Снять его навсегда (512×512 HD без знака) стоит 35 ★ разово, либо выгоднее взять пакет 5 HD за 149 ★ (29.8 ★/шт).' },
-        { keys: ['оплат', 'star', 'звезд', 'купить', 'xtr', 'цен', 'тариф', 'pro'], ans: 'Все оплаты идут через официальные Telegram Stars (XTR) без привязки карт и скрытых списаний. Разовые покупки (35 ★ / 149 ★) не включают автопродление. Подписка Aura Pro: 1-й месяц 149 ★, далее 299 ★/мес (окупается с 9-го стикера).' },
-        { keys: ['возврат', 'рефанд', 'refund', 'вернут', 'ошибк'], ans: 'Если генерация не удалась из-за сбоя — квота или Stars возвращаются. При принудительном возврате Stars через стор кредиты списываются, а реферальный бонус в холде автоматически отменяется (антифрод).' },
-        { keys: ['рефер', 'друг', 'бонус', 'холд', '21', 'l1', 'l2'], ans: 'Рефералка платит 10% (L1) и 3% (L2) с подтверждённых оплат друзей. Выплаты в Stars становятся доступны после 21 дня холда — это официальное правило вывода Telegram. Саморефералы и циклы A→B→A блокируются.' },
-        { keys: ['b2b', 'бизнес', 'канал', 'агент', 'автоответ', 'api'], ans: 'B2B-кабинет скрыт внутри вкладки «Профиль» → переключатель «Для брендов / каналов». Там доступен AI-автоответчик в ЛС, аналитика выручки и тариф Business (1990 ★/мес). Все данные каналов строго изолированы.' },
-        { keys: ['квот', 'бесплат', 'видео', 'лимит', '2'], ans: 'Каждый день доступна 1 бесплатная генерация (быстрая модель + водяной знак). 2-ю бесплатную генерацию можно открыть 1 раз в сутки за просмотр короткого rewarded-видео.' }
-      ];
-
-      function aiSupportReply(q) {
-        var low = (q || '').toLowerCase();
-        for (var i = 0; i < SUPPORT_KB.length; i++) {
-          for (var j = 0; j < SUPPORT_KB[i].keys.length; j++) {
-            if (low.indexOf(SUPPORT_KB[i].keys[j]) !== -1) return SUPPORT_KB[i].ans;
-          }
-        }
-        return 'Я зафиксировал вопрос. Если он касается сбоя оплаты или нестандартной ситуации — нажми «Позвать человека», и я передам диалог оператору с номером тикета.';
+  
+button:disabled{opacity:.5;cursor:not-allowed}
+[hidden]{display:none!important}.status{background:#211e34;color:#ddd6fe;padding:10px 14px;font-size:12px;line-height:1.4;border-bottom:1px solid var(--border)}.sheet{max-height:85vh;overflow:auto}
+</style></head><body><div class="app"><header class="topbar"><div class="brand"><div class="logo">A</div><div><div class="brand-title">Aura Studio</div><div class="brand-sub">v2.6.1 · Тестовая версия</div></div></div><div class="row-gap"><button class="btn btn-ghost btn-sm" id="topSupport">💬</button><span class="star-pill" id="creditCount">— HD</span></div></header><div class="status" id="status" hidden></div><div class="status row-between" id="orderStatus" hidden><span>Заказ ожидает подтверждения</span><button class="btn btn-sm btn-ghost" id="checkOrder">Проверить</button></div><main class="content" id="screen"></main><nav class="nav"><button data-tab="studio"><span class="nav-ico">✨</span>Студия</button><button data-tab="drops"><span class="nav-ico">🛍️</span>Дропы</button><button data-tab="raids"><span class="nav-ico">⚔️</span>Рейды</button><button data-tab="profile"><span class="nav-ico">👤</span>Профиль</button></nav></div><div class="overlay hidden" id="modal"></div><div class="toast" id="toast"></div>
+<script>// Set ONLY to an HTTPS Aura deployment you control before releasing this file.
+// Never accept a URL from query parameters/localStorage: initData is sensitive.
+const API_BASE = '';
+const tg = window.Telegram?.WebApp;
+const $ = id => document.getElementById(id);
+const presets = [
+  ['cyber_cat','😼','Кибер-кот','Неоновый кот в худи с наушниками'],
+  ['anime_boss','🔥','Аниме-босс','Герой в стиле кибер-аниме'],
+  ['crypto_gift','💎','Подарок','Светящийся кристалл удачи для чата']
+];
+const state = {tab:'studio',user:null,features:{},assets:[],active:null,preset:presets[0][0],
+  prompt:presets[0][3],busy:false,token:'',messages:[],urls:new Map(),order:null};
+const h = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+function notice(msg) {
+  $('toast').textContent=msg;$('toast').classList.add('show');
+  clearTimeout(notice.timer);notice.timer=setTimeout(()=>$('toast').classList.remove('show'),4500);
+}
+function banner(msg){$('status').textContent=msg;$('status').hidden=!msg;}
+function button(id,fn){const el=$(id);if(el)el.onclick=fn;}
+function assertReady(){if(!state.token)throw new Error('Откройте Aura в Telegram после настройки сервера');}
+async function api(path, data, binary=false){
+  if(!API_BASE || !API_BASE.startsWith('https://'))throw new Error('Адрес сервера ещё не настроен');
+  const headers={};
+  if(state.token)headers.Authorization='Bearer '+state.token;
+  if(data!==undefined)headers['Content-Type']='application/json';
+  let res;
+  try{
+    res=await fetch(API_BASE+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'});
+  }catch{throw new Error('Сервер недоступен. Повторите позже.');}
+  if(res.status===401){state.token='';state.user=null;sessionStorage.removeItem('aura_session');render();throw new Error('Сессия истекла. Откройте Aura заново.');}
+  if(!res.ok){let d={};try{d=await res.json()}catch{}throw new Error(typeof d.detail==='string'?d.detail:'Ошибка сервера');}
+  return binary?res.blob():res.json();
+}
+async function refresh(){
+  const p=await api('/api/me');state.user=p.user;state.features=p.features;
+  const data=await api('/api/assets');state.assets=data.assets;
+  if(!state.assets.some(a=>a.asset_id===state.active))state.active=state.assets[0]?.asset_id??null;
+  for(const url of state.urls.values())URL.revokeObjectURL(url);
+  state.urls.clear();
+  render();
+  const active=state.assets.find(a=>a.asset_id===state.active);
+  if(active)await showImage(active);
+}
+async function showImage(a){
+  if(!a)return;
+  const id=a.asset_id;
+  try{
+    if(!state.urls.has(id)){const blob=await api('/api/assets/'+encodeURIComponent(id)+'/image',undefined,true);state.urls.set(id,URL.createObjectURL(blob));}
+    if(state.tab==='studio'&&state.active===id&&$('stickerImg')){
+      $('stickerImg').src=state.urls.get(id);$('stickerImg').hidden=false;$('stickerEmpty').hidden=true;
+    }
+  }catch(e){notice(e.message);}
+}
+function closeModal(){$('modal').classList.add('hidden');$('modal').innerHTML='';}
+function modal(html){$('modal').innerHTML='<div class="sheet">'+html+'</div>';$('modal').classList.remove('hidden');button('closeModal',closeModal);}
+function offer(code,title,price,asset_id){
+  if(!state.features.payments||!state.token){notice('Платежи ещё не включены');return;}
+  if(state.order){notice('Сначала проверьте предыдущий заказ');return;}
+  modal('<div class="row-between"><div class="title-md">'+h(title)+'</div><button id="closeModal" class="btn btn-ghost">✕</button></div><div class="muted">Списание через Telegram Stars. Товар начисляется только после подтверждения сервера.</div><button class="btn btn-gold" id="confirm">Оплатить '+price+' ★</button>');
+  button('confirm',async()=>{
+    $('confirm').disabled=true;
+    try{
+      assertReady();
+      if(typeof tg?.openInvoice!=='function')throw new Error('Откройте приложение в актуальном Telegram');
+      const order=await api('/api/billing/create-invoice',asset_id?{product_code:code,asset_id}:{product_code:code});
+      if(order.amount_xtr!==price)throw new Error('Цена изменилась. Счёт не открыт.');
+      state.order=order.order_id;sessionStorage.setItem('aura_order',state.order);closeModal();
+      tg.openInvoice(order.invoice_url, async status=>{notice(status==='cancelled'?'Оплата отменена. Проверяем заказ.':'Проверяем подтверждение оплаты');if(status==='cancelled'){try{await api('/api/orders/'+encodeURIComponent(order.order_id)+'/cancel',{});}catch(e){notice(e.message);}}pollOrder(status==='cancelled'?3:20);});
+    }catch(e){notice(e.message);if($('confirm'))$('confirm').disabled=false;}
+    render();
+  });
+}
+let polling=false;
+async function pollOrder(attempts=15){
+  if(polling||!state.order||!state.token)return;
+  polling=true;const oid=state.order;
+  try{
+    for(let i=0;i<attempts;i++){
+      const result=await api('/api/orders/'+encodeURIComponent(oid));
+      if(result.status==='paid'||result.status==='refunded'||result.status==='expired'){
+        notice(result.status==='paid'?'Оплата подтверждена сервером ✓':result.status==='refunded'?'Возврат подтверждён':'Счёт истёк');
+        state.order=null;sessionStorage.removeItem('aura_order');await refresh();return;
       }
-
-      function openSupport() {
-        var msgsHtml = state.supportMsgs.map(function (m) {
-          return '<div class="sup-msg ' + (m.role === 'ai' ? 'sup-ai' : 'sup-me') + '">' + m.text + '</div>';
-        }).join('');
-        var chips = ['Почему водяной знак?', 'Как оплатить Stars?', 'Возврат Stars', 'Рефералка 21 день', 'Квота и видео', 'B2B-кабинет'];
-        openModal(
-          '<div class="row-between"><div><div class="title-md">AI-поддержка Aura</div><div class="muted">Отвечает за секунду · эскалация к человеку</div></div><button id="supClose" class="btn btn-sm btn-ghost">✕</button></div>' +
-          '<div id="supList" class="sup-list">' + msgsHtml + '</div>' +
-          '<div class="sup-chips">' + chips.map(function (c) { return '<button class="sup-chip" data-sq="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-          '<div class="row-gap">' +
-            '<input id="supInput" type="text" placeholder="Задай вопрос..." style="flex:1;border-radius:11px;border:1px solid var(--border);background:rgba(0,0,0,0.4);color:#fff;padding:9px 11px;font-size:12px" />' +
-            '<button id="supSend" class="btn btn-primary" style="width:auto;padding:9px 14px">→</button>' +
-          '</div>' +
-          '<button id="supHuman" class="btn btn-ghost" style="width:100%">Позвать оператора-человека</button>'
-        );
-        var list = document.getElementById('supList');
-        if (list) list.scrollTop = list.scrollHeight;
-        document.getElementById('supClose').onclick = closeModal;
-
-        function send(text) {
-          var q = (text || '').trim();
-          if (!q) return;
-          state.supportMsgs.push({ role: 'me', text: q });
-          state.supportMsgs.push({ role: 'ai', text: aiSupportReply(q) });
-          openSupport();
-        }
-        document.getElementById('supSend').onclick = function () {
-          send(document.getElementById('supInput').value);
-        };
-        document.getElementById('supInput').onkeydown = function (e) {
-          if (e.key === 'Enter') send(this.value);
-        };
-        var chipBtns = document.querySelectorAll('[data-sq]');
-        for (var i = 0; i < chipBtns.length; i++) {
-          chipBtns[i].onclick = function () { send(this.getAttribute('data-sq')); };
-        }
-        document.getElementById('supHuman').onclick = function () {
-          var ticket = 'SUP-' + Math.floor(1000 + Math.random() * 9000);
-          state.supportMsgs.push({ role: 'ai', text: 'Тикет ' + ticket + ' создан и передан оператору. Обычно отвечаем в течение 15–30 минут.' });
-          toast('Тикет ' + ticket + ' передан в поддержку');
-          openSupport();
-        };
-      }
-
-      var toastTimer = null;
-      function toast(msg) {
-        var el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2300);
-      }
-
-      function updateStars() {
-        document.getElementById('starBalance').textContent = String(state.stars);
-      }
-
-      function activeAsset() {
-        for (var i = 0; i < state.assets.length; i++) {
-          if (state.assets[i].id === state.activeId) return state.assets[i];
-        }
-        return state.assets[0];
-      }
-
-      function openModal(html) {
-        var m = document.getElementById('modal');
-        m.innerHTML = '<div class="sheet">' + html + '</div>';
-        m.classList.remove('hidden');
-      }
-      function closeModal() {
-        document.getElementById('modal').classList.add('hidden');
-      }
-      function closeLightbox() {
-        document.getElementById('lightbox').classList.add('hidden');
-      }
-
-      function payStars(title, cost, onOk) {
-        openModal(
-          '<div class="row-between"><div class="title-md">Telegram Stars (XTR)</div><button id="mCancelX" class="btn btn-sm btn-ghost">✕</button></div>' +
-          '<div class="card" style="padding:10px">' +
-            '<div class="row-between"><span class="muted">Позиция</span><strong>' + title + '</strong></div>' +
-            '<div class="row-between" style="margin-top:6px"><span class="muted">К списанию</span><strong style="color:#fbbf24">' + cost + ' ★</strong></div>' +
-            '<div class="row-between" style="margin-top:6px"><span class="muted">Баланс (тест)</span><span>' + state.stars + ' ★</span></div>' +
-          '</div>' +
-          '<div class="row-gap">' +
-            '<button id="mCancel" class="btn btn-ghost flex1">Отмена</button>' +
-            '<button id="mPay" class="btn btn-gold flex1">Оплатить ' + cost + ' ★</button>' +
-          '</div>'
-        );
-        document.getElementById('mCancelX').onclick = closeModal;
-        document.getElementById('mCancel').onclick = closeModal;
-        document.getElementById('mPay').onclick = function () {
-          if (state.stars < cost) {
-            closeModal();
-            openTopUp();
-            toast('Пополните тестовый баланс Stars');
-            return;
-          }
-          state.stars -= cost;
-          updateStars();
-          closeModal();
-          onOk();
-          render();
-        };
-      }
-
-      function openTopUp() {
-        openModal(
-          '<div class="row-between"><div class="title-md">Пополнить Stars (тест)</div><button id="tuClose" class="btn btn-sm btn-ghost">✕</button></div>' +
-          '<div class="muted">Реальных списаний нет — это локальный тестовый баланс.</div>' +
-          '<div class="grid2">' +
-            '<button class="btn btn-gold" data-add="100">+100 ★</button>' +
-            '<button class="btn btn-gold" data-add="250">+250 ★</button>' +
-            '<button class="btn btn-gold" data-add="500">+500 ★</button>' +
-            '<button class="btn btn-gold" data-add="1000">+1000 ★</button>' +
-          '</div>'
-        );
-        document.getElementById('tuClose').onclick = closeModal;
-        var btns = document.querySelectorAll('[data-add]');
-        for (var i = 0; i < btns.length; i++) {
-          btns[i].onclick = function () {
-            var v = Number(this.getAttribute('data-add'));
-            state.stars += v;
-            updateStars();
-            closeModal();
-            toast('+' + v + ' ★ добавлено');
-          };
-        }
-      }
-
-      function openLightbox(assetId) {
-        state.activeId = assetId;
-        var a = activeAsset();
-        var lb = document.getElementById('lightbox');
-        var themeCls = state.chatTheme === 'light' ? 'chat-light' : state.chatTheme === 'grad' ? 'chat-grad' : 'chat-dark';
-
-        lb.innerHTML =
-          '<div class="sheet" style="max-width:410px">' +
-            '<div class="row-between">' +
-              '<button id="lbClose" class="btn btn-sm btn-ghost">← Назад</button>' +
-              '<div class="row-gap">' +
-                '<button class="btn btn-sm ' + (state.chatTheme === 'dark' ? 'btn-primary' : 'btn-ghost') + '" data-lbtheme="dark" style="width:auto">Тёмн.</button>' +
-                '<button class="btn btn-sm ' + (state.chatTheme === 'light' ? 'btn-primary' : 'btn-ghost') + '" data-lbtheme="light" style="width:auto">Светл.</button>' +
-                '<button class="btn btn-sm ' + (state.chatTheme === 'grad' ? 'btn-primary' : 'btn-ghost') + '" data-lbtheme="grad" style="width:auto">Град.</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="lb-stage ' + themeCls + '">' +
-              '<div class="lb-sticker ' + a.cls + '">' +
-                '<span>' + a.emoji + '</span>' +
-                '<span class="hd-tag">HD</span>' +
-                (a.wm
-                  ? '<div id="lbWm" class="lb-wm-layer ' + a.cls + '" style="clip-path: inset(0 ' + (100 - state.sliderPos) + '% 0 0);">' +
-                      '<span>' + a.emoji + '</span><div class="lb-wm-badge">AURA PREVIEW</div>' +
-                    '</div><div id="lbDiv" class="lb-divider" style="left:' + state.sliderPos + '%"></div>'
-                  : '') +
-              '</div>' +
-              (a.wm
-                ? '<input id="lbRange" type="range" min="0" max="100" value="' + state.sliderPos + '" style="width:180px" />' +
-                  '<div class="row-between" style="width:180px;font-size:10px"><span>С знаком</span><span>Чистый HD</span></div>'
-                : '<div style="font-size:11px;font-weight:700;color:#34d399">Готов к отправке без водяного знака</div>') +
-              '<div style="font-size:12px;font-weight:700">' + a.title + '</div>' +
-            '</div>' +
-            (a.wm
-              ? '<button id="lbPayWm" class="btn btn-gold" style="width:100%">' + (state.cleanCredits > 0 ? 'Снять водяной знак (1 HD-кредит)' : 'Убрать водяной знак · 35 ★') + '</button>' +
-                '<div class="row-gap">' +
-                  '<button id="lbBundle" class="btn btn-ghost flex1">Пакет 5 HD · 149 ★</button>' +
-                  '<button id="lbShareWm" class="btn btn-ghost flex1">В чат с WM</button>' +
-                '</div>'
-              : '<button id="lbShareClean" class="btn btn-sky" style="width:100%">Отправить в чат Telegram</button>') +
-          '</div>';
-
-        lb.classList.remove('hidden');
-        document.getElementById('lbClose').onclick = closeLightbox;
-
-        var tBtns = lb.querySelectorAll('[data-lbtheme]');
-        for (var i = 0; i < tBtns.length; i++) {
-          tBtns[i].onclick = function () {
-            state.chatTheme = this.getAttribute('data-lbtheme');
-            openLightbox(a.id);
-          };
-        }
-
-        var rng = document.getElementById('lbRange');
-        if (rng) {
-          rng.oninput = function () {
-            state.sliderPos = Number(this.value);
-            var w = document.getElementById('lbWm');
-            var d = document.getElementById('lbDiv');
-            if (w) w.style.clipPath = 'inset(0 ' + (100 - state.sliderPos) + '% 0 0)';
-            if (d) d.style.left = state.sliderPos + '%';
-          };
-        }
-
-        var payWm = document.getElementById('lbPayWm');
-        if (payWm) {
-          payWm.onclick = function () {
-            if (state.cleanCredits > 0) {
-              state.cleanCredits -= 1;
-              a.wm = false;
-              toast('Использован 1 HD-кредит!');
-              openLightbox(a.id);
-              render();
-              return;
-            }
-            payStars('Снятие водяного знака (' + a.label + ')', 35, function () {
-              a.wm = false;
-              toast('✨ Водяной знак снят навсегда!');
-              openLightbox(a.id);
-            });
-          };
-        }
-
-        var bundle = document.getElementById('lbBundle');
-        if (bundle) {
-          bundle.onclick = function () {
-            payStars('Пакет 5 HD-стикеров', 149, function () {
-              state.cleanCredits += 5;
-              toast('🎉 +5 HD-кредитов начислено!');
-              openLightbox(a.id);
-            });
-          };
-        }
-
-        var sw = document.getElementById('lbShareWm');
-        if (sw) sw.onclick = function () { closeLightbox(); toast('Отправлено в чат (тест inline)'); };
-        var sc = document.getElementById('lbShareClean');
-        if (sc) sc.onclick = function () { closeLightbox(); toast('Чистый HD-стикер отправлен в чат!'); };
-      }
-
-      function runGen(wm) {
-        if (state.isGenerating) return;
-        var p = PRESETS[0];
-        for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === state.selectedPreset) p = PRESETS[i];
-
-        state.isGenerating = true;
-        state.genStep = 'Рисуем контур...';
-        render();
-        setTimeout(function () { state.genStep = 'Настраиваем свет...'; render(); }, 450);
-        setTimeout(function () {
-          var id = 'a' + Date.now();
-          state.assets.unshift({
-            id: id,
-            preset: p.id,
-            label: p.label,
-            title: (state.prompt || p.prompt).slice(0, 26),
-            emoji: p.emoji,
-            cls: p.cls,
-            wm: wm
-          });
-          state.activeId = id;
-          state.isGenerating = false;
-          state.aura += 40;
-          toast(p.emoji + ' Стикер готов! Нажмите для полного экрана');
-          render();
-        }, 950);
-      }
-
-      function renderStudio() {
-        var a = activeAsset();
-        var themeCls = state.chatTheme === 'light' ? 'chat-light' : state.chatTheme === 'grad' ? 'chat-grad' : 'chat-dark';
-        var presetsHtml = PRESETS.map(function (p) {
-          return '<button class="preset ' + (p.id === state.selectedPreset ? 'active' : '') + '" data-preset="' + p.id + '">' +
-            '<span class="preset-emoji">' + p.emoji + '</span>' + p.label + '</button>';
-        }).join('');
-
-        var galleryHtml = state.assets.map(function (x) {
-          return '<button class="thumb ' + (x.id === a.id ? 'active' : '') + '" data-asset="' + x.id + '">' +
-            '<div class="thumb-art ' + x.cls + '">' + x.emoji + '<span class="' + (x.wm ? 'wm-tag' : 'hd-tag') + '">' + (x.wm ? 'WM' : 'HD') + '</span></div>' +
-            '<div class="thumb-lbl">' + x.label + '</div></button>';
-        }).join('');
-
-        var genBtn = state.freeQuotaLeft > 0
-          ? '<button id="btnGenFree" class="btn btn-primary">Создать бесплатно (1/1 сегодня + WM)</button>'
-          : state.rewardedAvailable
-            ? '<button id="btnGenVideo" class="btn btn-green" style="width:100%">▶ Открыть 2-ю генерацию за видео</button>'
-            : '<button id="btnGenPaid" class="btn btn-gold" style="width:100%">Создать HD без знака · 35 ★</button>';
-
-        return '' +
-          '<div class="chat-box ' + themeCls + '">' +
-            '<div class="row-between">' +
-              '<span style="font-size:10px;font-weight:600;opacity:.85">Тап по стикеру = полный экран</span>' +
-              '<button id="btnTheme" class="btn btn-sm btn-ghost">Тема: ' + (state.chatTheme === 'dark' ? 'Тёмная' : state.chatTheme === 'light' ? 'Светлая' : 'Град.') + '</button>' +
-            '</div>' +
-            '<div class="bubble-in">Скинь свой стикер в чат 👀</div>' +
-            '<button id="openLbBubble" class="bubble-out">' +
-              (state.isGenerating
-                ? '<div class="sticker-box g-violet shimmer" style="font-size:11px;padding:8px;text-align:center">' + state.genStep + '</div>'
-                : '<div class="sticker-box ' + a.cls + '">' + a.emoji + '<span class="' + (a.wm ? 'wm-tag' : 'hd-tag') + '">' + (a.wm ? 'AURA' : 'HD') + '</span></div>') +
-              '<div class="sticker-caption">' + a.title + ' · 19:37 ✓✓</div>' +
-            '</button>' +
-            '<div class="row-gap">' +
-              (a.wm
-                ? '<button id="btnHeroWm" class="btn btn-gold flex1">' + (state.cleanCredits > 0 ? 'Снять WM (1 HD)' : 'Убрать WM · 35 ★') + '</button>'
-                : '<button id="btnHeroShare" class="btn btn-sky flex1">Отправить в чат</button>') +
-              '<button id="btnStory" class="btn btn-ghost">Stories</button>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-            '<div class="row-between">' +
-              '<span class="title-xs">AI-студия</span>' +
-              '<span class="muted">Квота: ' + state.freeQuotaLeft + '/1' + (state.cleanCredits > 0 ? ' · +' + state.cleanCredits + ' HD' : '') + '</span>' +
-            '</div>' +
-            '<div class="presets">' + presetsHtml + '</div>' +
-            '<textarea id="promptInput" rows="2" placeholder="Опишите стикер...">' + state.prompt + '</textarea>' +
-            genBtn +
-          '</div>' +
-
-          '<div>' +
-            '<div class="row-between" style="margin-bottom:6px"><strong style="font-size:12px">Ваши стикеры (' + state.assets.length + ')</strong><span class="muted">Тап = превью</span></div>' +
-            '<div class="gallery">' + galleryHtml + '</div>' +
-          '</div>';
-      }
-
-      function renderDrops() {
-        return '<div class="card"><div class="title-xs">Лимитированные серии</div><div class="title-md">Сезон 04 · Cyber Aura</div><div class="muted">Честный тираж без фейковых таймеров.</div></div>' +
-          state.drops.map(function (d) {
-            var pct = Math.max(8, Math.round(((d.total - d.left) / d.total) * 100));
-            return '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-              '<div class="row-gap" style="align-items:center">' +
-                '<div class="thumb-art ' + d.cls + '" style="width:52px;height:52px;font-size:28px;margin:0">' + d.emoji + '</div>' +
-                '<div class="flex1">' +
-                  '<div class="row-between"><strong style="font-size:13px">' + d.name + '</strong><span style="font-size:10px;color:#fbbf24">' + d.left + '/' + d.total + '</span></div>' +
-                  '<div class="muted">' + d.creator + '</div>' +
-                  '<div class="bar" style="margin-top:6px"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="row-gap">' +
-                (d.owned
-                  ? '<button class="btn btn-sky flex1" data-gift="' + d.id + '">Подарить другу</button>'
-                  : '<button class="btn btn-gold flex1" data-buy="' + d.id + '">Купить · ' + d.price + ' ★</button>' +
-                    '<button class="btn btn-ghost" data-try="' + d.preset + '">Примерить</button>') +
-              '</div>' +
-            '</div>';
-          }).join('');
-      }
-
-      function renderRaids() {
-        var pct = Math.round((state.raid.current / state.raid.target) * 100);
-        return '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-          '<div class="row-between"><div><div class="title-xs">Групповой рейд</div><div class="title-md">Crypto Squad</div></div><strong style="color:#38bdf8">' + state.raid.current + '/' + state.raid.target + '</strong></div>' +
-          '<div class="bar"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-          '<div class="muted">При 10 участниках вся группа открывает эксклюзивный стикерпак.</div>' +
-          '<div class="row-gap">' +
-            '<button id="btnJoinRaid" class="btn ' + (state.raid.joined ? 'btn-green' : 'btn-primary') + ' flex1">' + (state.raid.joined ? 'Заряд внесён ✓' : 'Внести заряд (+50 Aura)') + '</button>' +
-            '<button id="btnBoostRaid" class="btn btn-gold">Буст · 25 ★</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div class="row-between"><span class="title-xs">Гильдии (чаты Telegram)</span><button id="btnCreateGuild" class="btn btn-sm btn-primary" style="width:auto">+ Создать</button></div>' +
-          state.guilds.map(function (g) {
-            return '<div class="row-between" style="padding:5px 0"><span>' + g.medal + ' ' + g.name + (g.mine ? ' <em style="color:#34d399;font-size:10px">(твоя)</em>' : '') + '</span><strong style="color:#c4b5fd">' + g.xp.toLocaleString('ru-RU') + ' XP</strong></div>';
-          }).join('') +
-        '</div>';
-      }
-
-      function renderProfile() {
-        return '<div class="card row-gap" style="align-items:center">' +
-          '<div class="logo" style="width:44px;height:44px;font-size:20px">D</div>' +
-          '<div class="flex1"><div class="title-md">Dima · ' + state.tier + '</div><div class="muted">Aura Points: ' + state.aura + ' · Антифрод: 96/100</div></div>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div class="row-between"><strong>Aura Pro</strong><strong style="color:#fbbf24">299 ★/мес</strong></div>' +
-          '<div class="muted">Окупается с 9-го стикера · без рекламы · приоритетная очередь.</div>' +
-          '<button id="btnBuyPro" class="btn btn-gold" style="width:100%">' + (state.tier === 'Pro' ? 'Pro активна ✓' : 'Попробовать Pro (1-й мес 149 ★)') + '</button>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div class="row-between"><span class="title-xs">Рефералка (L1 / L2)</span><span class="muted">10% / 3%</span></div>' +
-          '<div class="grid3">' +
-            '<div class="stat"><div class="stat-val">18/43</div><div class="stat-lbl">L1 / L2</div></div>' +
-            '<div class="stat"><div class="stat-val">' + state.refHeld + ' ★</div><div class="stat-lbl">Холд 21 дн</div></div>' +
-            '<div class="stat"><div class="stat-val" style="color:#34d399">' + state.refAvailable + ' ★</div><div class="stat-lbl">Доступно</div></div>' +
-          '</div>' +
-          '<button id="btnClaimRef" class="btn btn-green" style="width:100%">Забрать ' + state.refAvailable + ' ★ на баланс</button>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-          '<div class="row-between"><div><strong style="font-size:13px">Для брендов / каналов (B2B)</strong><div class="muted">AI-автоответчик и Stars-клуб</div></div><button id="btnB2B" class="switch ' + (state.b2bOpen ? 'on' : '') + '"></button></div>' +
-          (state.b2bOpen
-            ? '<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:10px">' +
-                '<div class="muted" style="color:#34d399;font-size:10px">🔒 RLS-изоляция каналов · Rate-limit 5 msg/мин · Dedup msg_id</div>' +
-                '<div class="grid2">' +
-                  '<div class="stat"><div class="stat-val" style="color:#fbbf24">48 250 ★</div><div class="stat-lbl">Выручка канала</div></div>' +
-                  '<div class="stat"><div class="stat-val">142</div><div class="stat-lbl">Подписчиков</div></div>' +
-                '</div>' +
-                '<div class="muted">К выводу: <strong>$627</strong> ($0.013/★) · В TG Ads: <strong style="color:#38bdf8">$965</strong> ($0.02/★, +53.8%)</div>' +
-                '<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">' +
-                  '<div class="row-between"><strong style="font-size:12px">AI-автоответчик в ЛС</strong><button id="btnB2BAgent" class="btn btn-sm ' + (state.b2bAgentOn ? 'btn-green' : 'btn-ghost') + '">' + (state.b2bAgentOn ? 'Вкл' : 'Выкл') + '</button></div>' +
-                  '<div class="row-between"><span class="muted">Дневной лимит (анти-слив)</span><strong style="font-size:11px">' + state.b2bTokenCap.toLocaleString('ru-RU') + ' ток/день</strong></div>' +
-                '</div>' +
-                '<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">' +
-                  '<div class="row-between"><strong style="font-size:12px">Закрытый клуб (Stars)</strong><strong style="color:#fbbf24;font-size:12px">' + state.b2bClubPrice + ' ★/мес</strong></div>' +
-                  '<div class="row-gap">' +
-                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="299">299 ★</button>' +
-                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="499">499 ★</button>' +
-                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="990">990 ★</button>' +
-                  '</div>' +
-                  '<div class="muted" style="font-size:10px">Комиссия Aura: 10% (' + Math.round(state.b2bClubPrice * 0.1) + ' ★) · Тебе: 90% (' + Math.round(state.b2bClubPrice * 0.9) + ' ★)</div>' +
-                '</div>' +
-                '<div class="row-gap">' +
-                  '<button id="btnB2BCampaign" class="btn btn-primary flex1">Дроп канала · 500 ★ (' + state.b2bCampaigns + ')</button>' +
-                  '<button id="btnB2BUpgrade" class="btn btn-gold flex1">' + (state.tier === 'Business' ? 'Business ✓' : 'Business · 1990 ★') + '</button>' +
-                '</div>' +
-              '</div>'
-            : '') +
-        '</div>' +
-        '<button id="btnOpenSupportProf" class="btn btn-ghost" style="width:100%">💬 AI-поддержка и помощь</button>';
-      }
-
-      function render() {
-        var screen = document.getElementById('screen');
-        if (state.tab === 'studio') screen.innerHTML = renderStudio();
-        else if (state.tab === 'drops') screen.innerHTML = renderDrops();
-        else if (state.tab === 'raids') screen.innerHTML = renderRaids();
-        else screen.innerHTML = renderProfile();
-
-        var navBtns = document.querySelectorAll('#nav button');
-        for (var i = 0; i < navBtns.length; i++) {
-          navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === state.tab);
-        }
-        bind();
-      }
-
-      function bind() {
-        var el;
-        if ((el = document.getElementById('btnTheme'))) {
-          el.onclick = function () {
-            var order = ['dark', 'light', 'grad'];
-            state.chatTheme = order[(order.indexOf(state.chatTheme) + 1) % 3];
-            render();
-          };
-        }
-        if ((el = document.getElementById('openLbBubble'))) el.onclick = function () { openLightbox(activeAsset().id); };
-        if ((el = document.getElementById('btnHeroWm'))) el.onclick = function () { openLightbox(activeAsset().id); };
-        if ((el = document.getElementById('btnHeroShare'))) el.onclick = function () { toast('Отправлено в чат Telegram!'); };
-        if ((el = document.getElementById('btnStory'))) el.onclick = function () { state.aura += 100; toast('Передано в Stories (+100 Aura)'); };
-
-        var pBtns = document.querySelectorAll('[data-preset]');
-        for (var i = 0; i < pBtns.length; i++) {
-          pBtns[i].onclick = function () {
-            var id = this.getAttribute('data-preset');
-            state.selectedPreset = id;
-            for (var j = 0; j < PRESETS.length; j++) if (PRESETS[j].id === id) state.prompt = PRESETS[j].prompt;
-            render();
-          };
-        }
-        if ((el = document.getElementById('promptInput'))) el.oninput = function () { state.prompt = this.value; };
-        if ((el = document.getElementById('btnGenFree'))) el.onclick = function () { state.freeQuotaLeft = 0; runGen(true); };
-        if ((el = document.getElementById('btnGenVideo'))) el.onclick = function () { state.rewardedAvailable = false; toast('▶ Видео засчитано — генерируем!'); runGen(true); };
-        if ((el = document.getElementById('btnGenPaid'))) el.onclick = function () { payStars('HD-стикер без водяного знака', 35, function () { runGen(false); }); };
-
-        var thumbs = document.querySelectorAll('[data-asset]');
-        for (var k = 0; k < thumbs.length; k++) thumbs[k].onclick = function () { openLightbox(this.getAttribute('data-asset')); };
-
-        var buys = document.querySelectorAll('[data-buy]');
-        for (var b = 0; b < buys.length; b++) {
-          buys[b].onclick = function () {
-            var id = this.getAttribute('data-buy');
-            for (var j = 0; j < state.drops.length; j++) {
-              if (state.drops[j].id === id) {
-                (function (d) {
-                  payStars('Дроп: ' + d.name, d.price, function () { d.owned = true; d.left = Math.max(0, d.left - 1); toast('🎉 Вы купили ' + d.name + '!'); });
-                })(state.drops[j]);
-              }
-            }
-          };
-        }
-        var tries = document.querySelectorAll('[data-try]');
-        for (var t = 0; t < tries.length; t++) {
-          tries[t].onclick = function () {
-            state.selectedPreset = this.getAttribute('data-try');
-            state.tab = 'studio';
-            render();
-            toast('Стиль открыт в Студии!');
-          };
-        }
-        var gifts = document.querySelectorAll('[data-gift]');
-        for (var g = 0; g < gifts.length; g++) gifts[g].onclick = function () { toast('🎁 Подарок отправлен другу!'); };
-
-        if ((el = document.getElementById('btnJoinRaid'))) {
-          el.onclick = function () {
-            if (state.raid.joined) return;
-            state.raid.joined = true;
-            state.raid.current = Math.min(state.raid.target, state.raid.current + 1);
-            state.aura += 50;
-            toast('⚡ Заряд внесён!');
-            render();
-          };
-        }
-        if ((el = document.getElementById('btnCreateGuild'))) {
-          el.onclick = function () {
-            var ownedCount = 0;
-            for (var gi = 0; gi < state.guilds.length; gi++) if (state.guilds[gi].mine) ownedCount++;
-            var maxGuilds = state.tier === 'Business' ? 3 : 1;
-            if (ownedCount >= maxGuilds) {
-              toast('Лимит: ' + ownedCount + '/' + maxGuilds + ' гильдия на тарифе ' + state.tier);
-              return;
-            }
-            var isFreePro = (state.tier === 'Pro' || state.tier === 'Business') && ownedCount === 0;
-            var btnLabel = isFreePro ? 'Создать (бесплатно по ' + state.tier + ')' : 'Создать гильдию · 150 ★';
-            openModal(
-              '<div class="row-between"><div class="title-md">Создать гильдию</div><button id="gClose" class="btn btn-sm btn-ghost">✕</button></div>' +
-              '<div class="muted">Лимит: <strong>' + ownedCount + '/' + maxGuilds + '</strong> · Защита от спама: уникальное имя (3–24 симв.) и депозит <strong>150 ★</strong> (50 ★ уходит в призовой пул рейда, 100 ★ — платформе). На Pro 1-я гильдия бесплатна.</div>' +
-              '<input id="gName" type="text" maxlength="24" placeholder="Название гильдии (3–24 символа)" style="width:100%;border-radius:11px;border:1px solid var(--border);background:rgba(0,0,0,0.4);color:#fff;padding:10px;font-size:12px" />' +
-              '<button id="gSave" class="btn ' + (isFreePro ? 'btn-primary' : 'btn-gold') + '">' + btnLabel + '</button>'
-            );
-            document.getElementById('gClose').onclick = closeModal;
-            document.getElementById('gSave').onclick = function () {
-              var name = (document.getElementById('gName').value || '').trim();
-              if (name.length < 3 || name.length > 24) { toast('Название должно быть от 3 до 24 символов'); return; }
-              for (var k = 0; k < state.guilds.length; k++) {
-                if (state.guilds[k].name.toLowerCase() === name.toLowerCase()) {
-                  toast('Гильдия с таким именем уже существует');
-                  return;
-                }
-              }
-              function finalize() {
-                state.guilds.push({ name: name, xp: 100, medal: '🛡️', mine: true });
-                toast('🛡️ Гильдия «' + name + '» создана (+50 ★ в пул рейда)!');
-                render();
-              }
-              if (isFreePro) {
-                closeModal();
-                finalize();
-              } else {
-                closeModal();
-                payStars('Создание гильдии «' + name + '»', 150, finalize);
-              }
-            };
-          };
-        }
-        if ((el = document.getElementById('btnBoostRaid'))) {
-          el.onclick = function () {
-            payStars('Буст рейда', 25, function () {
-              state.raid.current = Math.min(state.raid.target, state.raid.current + 1);
-              toast('🚀 Рейд ускорен!');
-            });
-          };
-        }
-        if ((el = document.getElementById('btnBuyPro'))) {
-          el.onclick = function () {
-            if (state.tier === 'Pro') return;
-            payStars('Aura Pro (1-й мес)', 149, function () { state.tier = 'Pro'; state.cleanCredits += 10; toast('🚀 Pro активна (+10 HD)!'); });
-          };
-        }
-        if ((el = document.getElementById('btnClaimRef'))) {
-          el.onclick = function () {
-            if (state.refAvailable <= 0) return;
-            state.stars += state.refAvailable;
-            toast('+' + state.refAvailable + ' ★ зачислено');
-            state.refAvailable = 0;
-            updateStars();
-            render();
-          };
-        }
-        if ((el = document.getElementById('btnB2B'))) el.onclick = function () { state.b2bOpen = !state.b2bOpen; render(); };
-        if ((el = document.getElementById('btnOpenSupportProf'))) el.onclick = openSupport;
-        if ((el = document.getElementById('btnB2BAgent'))) {
-          el.onclick = function () {
-            if (state.tier !== 'Business') { toast('Нужен тариф Business (1 990 ★/мес)'); return; }
-            state.b2bAgentOn = !state.b2bAgentOn;
-            toast(state.b2bAgentOn ? 'AI-агент включён (лимит ' + state.b2bTokenCap + ' ток/день)' : 'AI-агент поставлен на паузу');
-            render();
-          };
-        }
-        var cpBtns = document.querySelectorAll('[data-clubprice]');
-        for (var ci = 0; ci < cpBtns.length; ci++) {
-          cpBtns[ci].onclick = function () {
-            if (state.tier !== 'Business') { toast('Смена цены клуба доступна на Business'); return; }
-            state.b2bClubPrice = Number(this.getAttribute('data-clubprice'));
-            toast('Цена клуба обновлена: ' + state.b2bClubPrice + ' ★/мес (комиссия 10%)');
-            render();
-          };
-        }
-        if ((el = document.getElementById('btnB2BCampaign'))) {
-          el.onclick = function () {
-            payStars('Спонсорский дроп канала', 500, function () {
-              state.b2bCampaigns += 1;
-              toast('🚀 Брендированный дроп запущен!');
-            });
-          };
-        }
-        if ((el = document.getElementById('btnB2BUpgrade'))) {
-          el.onclick = function () {
-            if (state.tier === 'Business') return;
-            payStars('Aura Business (30 дн)', 1990, function () {
-              state.tier = 'Business';
-              state.cleanCredits += 120;
-              toast('🚀 Тариф Business активен (+120 HD, до 3 гильдий)!');
-            });
-          };
-        }
-      }
-
-      // Global binds
-      var navBtns = document.querySelectorAll('#nav button');
-      for (var i = 0; i < navBtns.length; i++) {
-        navBtns[i].onclick = function () { state.tab = this.getAttribute('data-tab'); render(); };
-      }
-      document.getElementById('topUpBtn').onclick = openTopUp;
-      document.getElementById('supportTopBtn').onclick = openSupport;
-      document.getElementById('modal').onclick = function (e) { if (e.target.id === 'modal') closeModal(); };
-      document.getElementById('lightbox').onclick = function (e) { if (e.target.id === 'lightbox') closeLightbox(); };
-
-      updateStars();
-      render();
-    })();
-  </script>
-</body>
-</html>
+      await sleep(1000);
+    }
+    notice('Подтверждение ещё не получено. Проверьте позже.');
+  }catch(e){notice(e.message);}finally{polling=false;render();}
+}
+function studio(){
+  const a=state.assets.find(x=>x.asset_id===state.active);
+  return '<div class="chat-box chat-dark">'+
+  '<div class="row-between"><span class="muted">Превью стикера</span><span class="muted">'+(a?(a.is_watermarked?'AURA WM':'HD'):'')+'</span></div>'+
+  '<div class="bubble-in">Создай свой стикер для чата ✨</div><div class="sticker-box g-violet" style="width:180px;height:180px;overflow:hidden"><img id="stickerImg" alt="Стикер Aura" hidden style="width:100%;height:100%;object-fit:contain"><span id="stickerEmpty" style="font-size:14px;text-align:center;padding:16px">'+(a?'Загрузка…':'Здесь появится ваш стикер')+'</span></div>'+
+  (a?'<div class="sticker-caption" style="max-width:100%">'+h(a.prompt)+'</div><div class="row-gap">'+(a.is_watermarked?'<button id="unlock" class="btn btn-gold flex1" '+(!state.user?'disabled':'')+'>'+(state.user?.clean_credits?'Снять WM · 1 HD':'Снять WM · 35 ★')+'</button>':'<button id="download" class="btn btn-sky flex1">Скачать PNG</button>')+'</div>':'')+'</div>'+
+  '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row-between"><span class="title-xs">AI-студия</span><span class="muted">Квота: '+(state.user?.free_quota_left??'—')+' · HD: '+(state.user?.clean_credits??'—')+'</span></div>'+
+  '<div class="presets">'+presets.map(p=>'<button class="preset '+(p[0]===state.preset?'active':'')+'" data-preset="'+p[0]+'"><span class="preset-emoji">'+p[1]+'</span>'+p[2]+'</button>').join('')+'</div>'+
+  '<textarea id="prompt" maxlength="300" rows="3" placeholder="Опишите стикер">'+h(state.prompt)+'</textarea>'+
+  '<button id="generate" class="btn btn-primary" '+(!state.features.generation||!state.user?.free_quota_left||state.busy||state.user?.is_frozen?'disabled':'')+'>'+(state.busy?'Создаём изображение…':!state.features.generation?'Генератор пока не подключён':state.user?.free_quota_left?'Создать бесплатно':'Квота исчерпана')+'</button></div>'+
+  '<div class="card"><div class="row-between"><strong>Ваши стикеры</strong><span class="muted">'+state.assets.length+'</span></div><div class="gallery">'+state.assets.map(x=>'<button class="thumb '+(x.asset_id===state.active?'active':'')+'" data-asset="'+h(x.asset_id)+'"><div class="thumb-art g-violet">✨</div><div class="thumb-lbl">'+h(x.prompt.slice(0,25))+'</div></button>').join('')+'</div></div>'+
+  '<div class="row-gap"><button id="bundle5" class="btn btn-ghost flex1" '+(!state.features.payments?'disabled':'')+'>5 HD · 149 ★</button><button id="bundle15" class="btn btn-ghost flex1" '+(!state.features.payments?'disabled':'')+'>15 HD · 399 ★</button></div>';
+}
+function profile(){
+  return '<div class="card"><div class="title-md">'+h(state.user?.username?'@'+state.user.username:'Профиль Aura')+'</div><div class="muted">'+(state.user?.is_frozen?'Аккаунт ограничен. Обратитесь в поддержку.':state.user?'Выполнен вход через Telegram':'Откройте Aura в Telegram')+'</div><div class="grid2" style="margin-top:10px"><div class="stat"><div class="stat-val">'+(state.user?.clean_credits??'—')+'</div><div class="stat-lbl">HD-кредиты</div></div><div class="stat"><div class="stat-val">'+(state.user?.free_quota_left??'—')+'</div><div class="stat-lbl">Квота сегодня</div></div></div></div><div class="card"><div class="title-md">Подписки, рефералы и B2B</div><div class="muted">Ещё не подключены. Реальные покупки недоступны.</div></div><button id="support" class="btn btn-ghost">Поддержка</button>';
+}
+function coming(){
+  return '<div class="card"><div class="title-md">'+(state.tab==='drops'?'Дропы':'Рейды и гильдии')+'</div><div class="muted">Раздел пока не подключён. Покупки и награды недоступны.</div></div>';
+}
+function render(){
+  $('creditCount').textContent=state.user?state.user.clean_credits+' HD':'— HD';
+  $('screen').innerHTML=state.tab==='studio'?studio():state.tab==='profile'?profile():coming();
+  $('orderStatus').hidden=!state.order;
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===state.tab));
+  document.querySelectorAll('[data-preset]').forEach(x=>x.onclick=()=>{state.preset=x.dataset.preset;state.prompt=presets.find(p=>p[0]===state.preset)[3];render();});
+  document.querySelectorAll('[data-asset]').forEach(x=>x.onclick=()=>{state.active=x.dataset.asset;render();});
+  const prompt=$('prompt');if(prompt)prompt.oninput=()=>state.prompt=prompt.value;
+  button('generate',async()=>{if(state.busy||!state.prompt.trim())return;state.busy=true;render();try{
+    const result=await api('/api/studio/generate',{preset_code:state.preset,prompt:state.prompt});
+    state.active=result.asset.asset_id;await refresh();notice('Стикер готов!');
+  }catch(e){notice(e.message);try{await refresh()}catch{}}finally{state.busy=false;render();}});
+  const active=state.assets.find(a=>a.asset_id===state.active);
+  if(active&&state.tab==='studio'){
+    showImage(active);
+    button('unlock',async()=>{if(state.user?.clean_credits>0){try{await api('/api/assets/'+active.asset_id+'/unlock',{});await refresh();notice('HD открыт');}catch(e){notice(e.message);}}else offer('remove_watermark_35','Снятие водяного знака',35,active.asset_id);});
+    button('download',async()=>{await showImage(active);const url=state.urls.get(active.asset_id);if(url){const link=document.createElement('a');link.href=url;link.download='aura-'+active.asset_id+'.png';link.click();}});
+  }
+  button('bundle5',()=>offer('bundle_5_hd','5 HD-кредитов',149));
+  button('bundle15',()=>offer('pack_15_hd','15 HD-кредитов',399));
+  button('support',openSupport);
+}
+function openSupport(){
+  modal('<div class="row-between"><strong>Поддержка Aura</strong><button id="closeModal" class="btn btn-ghost">✕</button></div><div class="sup-list">'+state.messages.map(m=>'<div class="sup-msg '+(m.me?'sup-me':'sup-ai')+'">'+h(m.text)+'</div>').join('')+'</div><textarea id="question" maxlength="600" rows="3" placeholder="Опишите проблему"></textarea><button class="btn btn-primary" id="ask">Отправить</button><div class="muted">Справочная база и запись обращений. Операторская обработка пока не подключена.</div>');
+  button('ask',async()=>{const question=$('question').value.trim();if(!question)return;try{assertReady();$('ask').disabled=true;const result=await api('/api/support/ask',{question});state.messages.push({me:true,text:question},{me:false,text:result.answer+' · Тикет: '+result.ticket_id});openSupport();}catch(e){notice(e.message);if($('ask'))$('ask').disabled=false;}});
+}
+async function boot(){
+  render();
+  try{tg?.ready();tg?.expand();}catch{}
+  if(!API_BASE){banner('Сервер ещё не настроен. Реальные платежи выключены.');return;}
+  if(!tg?.initData){banner('Откройте приложение через меню @AuraIA27bot.');return;}
+  try{
+    state.token=sessionStorage.getItem('aura_session')||'';
+    state.order=sessionStorage.getItem('aura_order')||null;
+    if(!state.token){
+      const session=await api('/api/auth/session',{init_data:tg.initData});
+      state.token=session.access_token;sessionStorage.setItem('aura_session',state.token);
+    }
+    await refresh();banner('');if(state.order)pollOrder(5);
+  }catch(e){banner(e.message);}
+}
+document.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.tab;render();});
+button('topSupport',openSupport);button('checkOrder',()=>pollOrder());$('modal').onclick=e=>{if(e.target.id==='modal')closeModal();};
+boot();
+</script></body></html>
