@@ -281,7 +281,7 @@
 :root{--bg:#171421;--card:#2b2539;--border:#433950;--text:#faf8ff;--muted:#c3b9d0;--accent:#d9fa78;--accent2:#b69cff}
 html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 70%),#171421}
 .topbar,.nav{background:#201a2e}.logo{background:#d9fa78;color:#171421}.brand-title{color:#d9fa78;font-size:17px;letter-spacing:.04em}.brand-sub{font-size:9px}.card{border-radius:22px}.btn-primary,.star-pill{background:#d9fa78;color:#171421}.nav button.active{background:#d9fa78;color:#171421}.nav button{min-height:48px}.btn{min-height:40px}.btn-sm{min-height:32px}.vibe-banner{margin:14px 14px 0;padding:18px;border:1px solid #655080;border-radius:22px;background:linear-gradient(120deg,#352748,#242032);display:grid;gap:7px}.vibe-banner small{color:#d9fa78;font-size:10px;letter-spacing:.15em}.vibe-banner strong{font-size:24px}.vibe-banner span{color:#d4c9e2;font-size:13px}.vibe-banner a{display:block;text-align:center;background:#d9fa78;color:#171421;text-decoration:none;font-weight:800;padding:12px;border-radius:13px;margin-top:4px}
-.nav{grid-template-columns:repeat(5,1fr)}.pagehead{padding:12px 2px 4px}.pagehead small{color:#d9fa78;letter-spacing:.15em;font-size:10px;font-weight:800}.pagehead h1{font-size:34px;line-height:1.1;margin:8px 0}.pagehead p,.card p{color:#c3b9d0;font-size:13px;line-height:1.5;margin:8px 0}.card h2{font-size:19px;margin:0 0 12px}.card label{display:block;margin:16px 0 8px;font-size:13px}.card textarea{font-size:16px;margin-bottom:12px}.btn{min-height:44px}.vibegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.workcard{display:flex;flex-direction:column;gap:9px;min-width:0;background:#2b2539;border:1px solid #433950;border-radius:20px;padding:10px;color:#faf8ff;text-align:left;font:inherit}.workcard strong{font-size:13px;overflow-wrap:anywhere}.workcard small{color:#c3b9d0;font-size:11px}.workart{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-size:52px}.menurow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#2b2539;border:1px solid #433950;border-radius:16px;padding:16px;color:#faf8ff;text-decoration:none;font:inherit;text-align:left;min-height:52px}.menurow span{color:#d9fa78}.nav button{font-size:10px}.card .bar{margin-bottom:14px}</style>
+.nav{grid-template-columns:repeat(5,1fr)}.pagehead{padding:12px 2px 4px}.pagehead small{color:#d9fa78;letter-spacing:.15em;font-size:10px;font-weight:800}.pagehead h1{font-size:34px;line-height:1.1;margin:8px 0}.pagehead p,.card p{color:#c3b9d0;font-size:13px;line-height:1.5;margin:8px 0}.card h2{font-size:19px;margin:0 0 12px}.card label{display:block;margin:16px 0 8px;font-size:13px}.card textarea{font-size:16px;margin-bottom:12px}.btn{min-height:44px}.vibegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.workcard{display:flex;flex-direction:column;gap:9px;min-width:0;background:#2b2539;border:1px solid #433950;border-radius:20px;padding:10px;color:#faf8ff;text-align:left;font:inherit}.workcard strong{font-size:13px;overflow-wrap:anywhere}.workcard small{color:#c3b9d0;font-size:11px}.workart{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-size:52px}.menurow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#2b2539;border:1px solid #433950;border-radius:16px;padding:16px;color:#faf8ff;text-decoration:none;font:inherit;text-align:left;min-height:52px}.menurow span{color:#d9fa78}.nav button{font-size:10px}.card .bar{margin-bottom:14px}.vfield{display:block;width:100%;padding:12px;border:1px solid #655080;border-radius:12px;background:#171421;color:#faf8ff;font:inherit;margin-bottom:12px}.vpreview{width:100%;max-height:240px;object-fit:contain;border-radius:14px}.card details{margin:16px 0}.card summary{cursor:pointer;padding:12px 0;color:#d9fa78}.card .menurow{width:100%;margin-top:8px}</style>
 </head>
 <body>
   <div class="app">
@@ -647,13 +647,23 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
         }, 950);
       }
 
-      function renderStudio() {
-        var presetsHtml = PRESETS.map(function(p){return '<button class="preset '+(p.id===state.selectedPreset?'active':'')+'" data-preset="'+p.id+'"><span class="preset-emoji">'+p.emoji+'</span>'+p.label+'</button>';}).join('');
-        return '<section class="pagehead"><small>CREATE YOUR VIBE</small><h1>Создавай.</h1><p>Выбери стиль и опиши свою идею.</p></section>'+
-        '<section class="card"><h2>Стикеры</h2><div class="presets">'+presetsHtml+'</div><label for="promptInput">Твоя идея</label><textarea id="promptInput" rows="3" placeholder="Например, кот в наушниках">'+escVibe(state.prompt)+'</textarea>'+
-        (state.freeQuotaLeft>0?'<button id="btnGenFree" class="btn btn-primary">Создать тестовый стикер</button>':'<button id="btnGenPaid" class="btn btn-primary">Создать HD · 35 тестовых ★</button>')+
-        '<p class="muted">Демонстрация генерации, не настоящий ИИ.</p></section>'+
-        '<a class="menurow" href="./vibe/?tab=studio">Редактор мемов и PNG <span>→</span></a>';
+      var draftV={kind:'Стикер',model:'AURA Auto',ratio:'1:1',style:'Свободный',light:'Авто',avoid:'',edit:'',ref:'',history:[]};
+      function fieldV(k,label,opts){return '<label>'+label+'</label><select class="vfield" data-vkey="'+k+'">'+opts.map(function(v){return '<option'+(draftV[k]===v?' selected':'')+'>'+escVibe(v)+'</option>';}).join('')+'</select>';}
+      function renderStudio(){
+        return '<section class="pagehead"><small>CREATE YOUR VIBE</small><h1>Студия.</h1><p>Твоя идея. Твои правила.</p></section><section class="card"><h2>Новый проект</h2>'+
+        fieldV('kind','Тип работы',['Стикер','Фото','Арт','Аватар','Мем'])+
+        fieldV('model','Модель · пока только выбор',['AURA Auto','Nano Banana','GPT Image','FLUX','Stable Diffusion'])+
+        '<label for="promptInput">Описание идеи</label><textarea id="promptInput" rows="5" maxlength="4000" placeholder="Персонаж, фон, композиция, цвета, настроение...">'+escVibe(state.prompt)+'</textarea>'+
+        '<label>Референс · только на устройстве</label><input class="vfield" id="vref" type="file" accept="image/png,image/jpeg,image/webp">'+(draftV.ref?'<img class="vpreview" src="'+draftV.ref+'" alt="Референс"><button id="vremove" class="btn btn-ghost">Удалить фото</button>':'')+
+        '<details><summary>Расширенные настройки</summary>'+fieldV('ratio','Формат',['1:1','4:5','9:16','16:9'])+fieldV('style','Стиль',['Свободный','Фотореализм','Аниме','3D','Комикс','Пиксель-арт'])+fieldV('light','Свет',['Авто','Мягкий','Неон','Дневной','Кино'])+'<label>Что исключить</label><textarea class="vfield" data-vkey="avoid" rows="2">'+escVibe(draftV.avoid)+'</textarea><label>Что изменить в референсе</label><textarea class="vfield" data-vkey="edit" rows="3">'+escVibe(draftV.edit)+'</textarea></details><button id="vsave" class="btn btn-primary">Сохранить версию задания</button><p class="muted">Бесплатный тест редактора задания. ИИ не подключён, изображение не генерируется.</p></section>'+
+        '<section class="card"><h2>История заданий</h2>'+ (draftV.history.length?draftV.history.map(function(h,i){return '<button class="menurow" data-vrestore="'+i+'">'+escVibe(h.kind+' · '+h.prompt.slice(0,45))+' <span>↗</span></button>';}).join(''):'<p>Здесь появятся сохранённые версии.</p>')+'</section><a class="menurow" href="./vibe/?tab=studio">Редактор мемов и PNG <span>→</span></a>';
+      }
+      function bindVStudio(){
+        document.querySelectorAll('[data-vkey]').forEach(function(e){e.oninput=function(){draftV[e.dataset.vkey]=e.value;};});
+        var f=document.getElementById('vref');if(f)f.onchange=function(){var file=f.files[0];if(!file)return;if(file.size>8000000||!['image/png','image/jpeg','image/webp'].includes(file.type))return toast('PNG, JPEG или WebP до 8 МБ');var reader=new FileReader();reader.onload=function(){draftV.ref=reader.result;render();};reader.readAsDataURL(file);};
+        var rm=document.getElementById('vremove');if(rm)rm.onclick=function(){draftV.ref='';render();};
+        document.getElementById('vsave').onclick=function(){if(!state.prompt.trim())return toast('Опиши идею');var h=Object.assign({},draftV,{prompt:state.prompt});delete h.history;delete h.ref;draftV.history.unshift(h);draftV.history=draftV.history.slice(0,20);render();toast('Версия задания сохранена');};
+        document.querySelectorAll('[data-vrestore]').forEach(function(e){e.onclick=function(){var h=draftV.history[Number(e.dataset.vrestore)];Object.assign(draftV,h);state.prompt=h.prompt;render();};});
       }
       function escVibe(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
       function renderCollection(){
@@ -698,6 +708,7 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
         }
         bind();
         if(state.tab==='raids') bindCrewDemo();
+        if(state.tab==='studio') bindVStudio();
         if(state.tab==='collection') document.querySelectorAll('[data-asset]').forEach(function(b){b.onclick=function(){openLightbox(b.getAttribute('data-asset'));};});
       }
 
