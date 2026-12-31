@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tester: [creator, trader, economist, guardian, gamer, ux, journey, resale, accessibility]
+        tester: [creator, trader, economist, guardian, gamer, ux, journey, resale, accessibility, community]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -120,6 +120,21 @@ jobs:
                     assert.equal(await page.locator('#nav button.active').count(),1);
                   }
                 }
+              }
+              if(role==='community'){
+                await tab('social');
+                assert.equal(await page.locator('[data-like]').count(),4);
+                await page.locator('[data-like="0"]').click();
+                assert.ok((await page.locator('[data-like="0"]').innerText()).includes('129'));
+                await page.locator('[data-follow="0"]').click();
+                assert.equal(await page.locator('[data-follow="0"]').innerText(),'Подписан');
+                await page.locator('#comment0').fill('QA comment');
+                await page.locator('[data-comment="0"]').click();
+                assert.ok(await page.getByText('QA comment',{exact:true}).isVisible());
+                await page.locator('[data-social="identity"]').click();
+                await page.locator('#identityName').fill('QA Avatar');
+                await page.locator('#identitySave').click();
+                assert.equal(await page.locator('#identityName').inputValue(),'QA Avatar');
               }
               assert.deepEqual(errors,[]);
               console.log('PASS '+role);
