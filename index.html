@@ -662,9 +662,24 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
       function renderDrops(){
         return '<section class="pagehead"><small>CREATOR MARKET</small><h1>Маркет</h1><p>Тестовый каталог цифровых работ.</p></section><div class="vibegrid">'+state.drops.map(function(d){return '<article class="workcard"><div class="workart '+d.cls+'">'+d.emoji+'</div><strong>'+escVibe(d.name)+'</strong><small>'+escVibe(d.creator)+' · демо</small>'+(d.owned?'<span>В коллекции</span>':'<button class="btn btn-primary" data-buy="'+d.id+'">'+d.price+' ★</button>')+'</article>';}).join('')+'</div><a class="menurow" href="./vibe/?tab=market">Тест перепродажи лицензий <span>→</span></a>';
       }
+      var crewDemo={name:'',joined:false,submitted:false,mode:'solo'};
       function renderRaids(){
-        return '<section class="pagehead"><small>COMMUNITY</small><h1>Батлы</h1><p>Творческие задания и совместные коллекции.</p></section><section class="card"><h2>Командный челлендж</h2><p>Демонстрационный прогресс: '+state.raid.current+' / '+state.raid.target+'</p><div class="bar"><div class="bar-fill" style="width:'+Math.min(100,state.raid.current/state.raid.target*100)+'%"></div></div><button id="btnJoinRaid" class="btn btn-primary">'+(state.raid.joined?'Ты участвуешь ✓':'Присоединиться бесплатно')+'</button></section>';
+        return '<section class="pagehead"><small>CREATE TOGETHER</small><h1>Батлы</h1><p>Создавай, соревнуйся и публикуй работы.</p></section>'+
+        '<section class="card"><h2>Челлендж недели</h2><p>Неоновый мир · тестовое задание</p><div class="row-gap"><button id="soloMode" class="btn flex1 '+(crewDemo.mode==='solo'?'btn-primary':'btn-ghost')+'">Соло</button><button id="crewMode" class="btn flex1 '+(crewDemo.mode==='crew'?'btn-primary':'btn-ghost')+'">Команда</button></div><p>Участие бесплатно. Приз: отметка победителя и место в подборке. Денежного приза пока нет.</p><button id="demoEnter" class="btn btn-primary">'+(crewDemo.joined?'Участие принято ✓':'Участвовать')+'</button>'+(crewDemo.joined?'<button id="demoSubmit" class="btn btn-ghost">'+(crewDemo.submitted?'Работа принята (демо) ✓':'Подать последнюю работу')+'</button>':'')+'</section>'+
+        '<section class="card"><h2>Моя гильдия</h2><p>'+(crewDemo.name?escVibe(crewDemo.name)+' · локальная тестовая команда':'Объединись с друзьями для совместных работ.')+'</p>'+(crewDemo.name?'<button id="demoLeave" class="btn btn-ghost">Покинуть команду</button>':'<label for="crewName">Название команды</label><input id="crewName" maxlength="32" placeholder="Например, Neon Crew" style="width:100%;padding:12px;border-radius:12px;background:#171421;color:white;border:1px solid #655080"><button id="demoCreate" class="btn btn-primary">Создать бесплатно</button>')+'</section>'+
+        '<section class="card"><h2>Как заработать</h2><p>Создай работу → участвуй в батле → выставь лицензию на маркете. Доля авторов при первой продаже: 80%, AURA: 15%, резерв: 5%. Это проект правил, не реальные начисления.</p><button id="demoMarket" class="btn btn-ghost">Перейти в маркет</button></section><p class="muted">Локальный тест: нет реальных команд, голосования, выплат и серверного хранения.</p>';
       }
+      function bindCrewDemo(){
+        function on(id,fn){var e=document.getElementById(id);if(e)e.onclick=fn;}
+        on('soloMode',function(){if(crewDemo.joined)return toast('Режим уже выбран');crewDemo.mode='solo';render();});
+        on('crewMode',function(){if(crewDemo.joined)return toast('Режим уже выбран');crewDemo.mode='crew';render();});
+        on('demoCreate',function(){var n=document.getElementById('crewName').value.trim();if(!n)return toast('Введите название');crewDemo.name=n;render();});
+        on('demoLeave',function(){if(crewDemo.joined&&crewDemo.mode==='crew')return toast('Команда уже участвует');crewDemo.name='';render();});
+        on('demoEnter',function(){if(crewDemo.mode==='crew'&&!crewDemo.name)return toast('Сначала создайте гильдию');crewDemo.joined=true;render();});
+        on('demoSubmit',function(){if(!state.assets.length)return toast('Сначала создайте работу');crewDemo.submitted=true;render();});
+        on('demoMarket',function(){state.tab='drops';render();});
+      }
+
       function renderProfile(){
         return '<section class="pagehead"><small>YOUR SPACE</small><h1>Профиль</h1><p>Настройки и возможности аккаунта.</p></section><section class="card"><h2>Тариф '+escVibe(state.tier)+'</h2><p>Премиальные функции · тестовый режим</p><button id="btnBuyPro" class="btn btn-primary">'+(state.tier==='Pro'?'Pro активен':'Посмотреть Pro · 149 ★')+'</button></section><a class="menurow" href="./vibe/?tab=profile">Кабинет автора · демо <span>→</span></a><button id="btnOpenSupportProf" class="menurow">Помощь и поддержка <span>→</span></button><p class="muted">Реальных платежей, начислений и вывода средств нет.</p>';
       }
@@ -682,6 +697,7 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
           navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === state.tab);
         }
         bind();
+        if(state.tab==='raids') bindCrewDemo();
         if(state.tab==='collection') document.querySelectorAll('[data-asset]').forEach(function(b){b.onclick=function(){openLightbox(b.getAttribute('data-asset'));};});
       }
 
