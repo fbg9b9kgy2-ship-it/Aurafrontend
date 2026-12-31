@@ -1,0 +1,97 @@
+name: AURA QA Lab
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aura-qa
+  cancel-in-progress: true
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        tester: [creator, trader, economist, guardian, gamer, ux]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Run isolated scenario
+        env:
+          TESTER: ${{ matrix.tester }}
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/aura-http.log 2>&1 &
+          cat > qa-run.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              const errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8765/')?r.continue():r.abort());
+              await page.goto('http://127.0.0.1:8765/');
+              const tab=async n=>{await page.locator('#nav [data-tab="'+n+'"]').click();};
+              const role=process.env.TESTER;
+              if(role==='creator'){
+                await page.locator('#promptInput').fill('Neon cat QA');
+                await page.locator('#vsave').click();
+                assert.equal(await page.locator('[data-vrestore]').count(),1);
+                await page.locator('#promptInput').fill('second');
+                await page.locator('[data-vrestore="0"]').click();
+                assert.equal(await page.locator('#promptInput').inputValue(),'Neon cat QA');
+              }
+              if(role==='trader'){
+                await tab('drops');
+                assert.ok(await page.locator('[data-buy]').count()>0);
+                await tab('collection');
+                await tab('profile');
+              }
+              if(role==='economist'){
+                for(let p=1;p<=10000;p++){
+                  for(const rates of [[80,15,5],[75,10,10,5]]){
+                    const parts=rates.slice(0,-1).map(x=>Math.floor(p*x/100));
+                    parts.push(p-parts.reduce((a,b)=>a+b,0));
+                    assert.equal(parts.reduce((a,b)=>a+b,0),p);
+                    assert.ok(parts.every(x=>x>=0));
+                  }
+                }
+                console.log('Reference allocation only; not a backend ledger test');
+              }
+              if(role==='guardian'){
+                await page.locator('#promptInput').fill('<img src=x onerror=alert(1)>');
+                await page.locator('#vsave').click();
+                assert.equal(await page.locator('[data-vrestore] img').count(),0);
+                await page.locator('#promptInput').fill('');
+                await page.locator('#vsave').click();
+                assert.equal(await page.locator('[data-vrestore]').count(),1);
+              }
+              if(role==='gamer'){
+                await tab('raids');
+                await page.locator('#crewName').fill('QA Crew');
+                await page.locator('#demoCreate').click();
+                await page.locator('#crewMode').click();
+                await page.locator('#demoEnter').click();
+                assert.ok((await page.locator('#screen').innerText()).includes('QA Crew'));
+              }
+              if(role==='ux'){
+                for(const n of ['studio','drops','raids','collection','profile']){
+                  await tab(n);
+                  assert.ok(await page.locator('#screen h1').isVisible());
+                  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow: '+n);
+                }
+              }
+              assert.deepEqual(errors,[]);
+              console.log('PASS '+role);
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          node qa-run.cjs
