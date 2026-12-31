@@ -281,7 +281,7 @@
 :root{--bg:#171421;--card:#2b2539;--border:#433950;--text:#faf8ff;--muted:#c3b9d0;--accent:#d9fa78;--accent2:#b69cff}
 html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 70%),#171421}
 .topbar,.nav{background:#201a2e}.logo{background:#d9fa78;color:#171421}.brand-title{color:#d9fa78;font-size:17px;letter-spacing:.04em}.brand-sub{font-size:9px}.card{border-radius:22px}.btn-primary,.star-pill{background:#d9fa78;color:#171421}.nav button.active{background:#d9fa78;color:#171421}.nav button{min-height:48px}.btn{min-height:40px}.btn-sm{min-height:32px}.vibe-banner{margin:14px 14px 0;padding:18px;border:1px solid #655080;border-radius:22px;background:linear-gradient(120deg,#352748,#242032);display:grid;gap:7px}.vibe-banner small{color:#d9fa78;font-size:10px;letter-spacing:.15em}.vibe-banner strong{font-size:24px}.vibe-banner span{color:#d4c9e2;font-size:13px}.vibe-banner a{display:block;text-align:center;background:#d9fa78;color:#171421;text-decoration:none;font-weight:800;padding:12px;border-radius:13px;margin-top:4px}
-</style>
+.nav{grid-template-columns:repeat(5,1fr)}.pagehead{padding:12px 2px 4px}.pagehead small{color:#d9fa78;letter-spacing:.15em;font-size:10px;font-weight:800}.pagehead h1{font-size:34px;line-height:1.1;margin:8px 0}.pagehead p,.card p{color:#c3b9d0;font-size:13px;line-height:1.5;margin:8px 0}.card h2{font-size:19px;margin:0 0 12px}.card label{display:block;margin:16px 0 8px;font-size:13px}.card textarea{font-size:16px;margin-bottom:12px}.btn{min-height:44px}.vibegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.workcard{display:flex;flex-direction:column;gap:9px;min-width:0;background:#2b2539;border:1px solid #433950;border-radius:20px;padding:10px;color:#faf8ff;text-align:left;font:inherit}.workcard strong{font-size:13px;overflow-wrap:anywhere}.workcard small{color:#c3b9d0;font-size:11px}.workart{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-size:52px}.menurow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#2b2539;border:1px solid #433950;border-radius:16px;padding:16px;color:#faf8ff;text-decoration:none;font:inherit;text-align:left;min-height:52px}.menurow span{color:#d9fa78}.nav button{font-size:10px}.card .bar{margin-bottom:14px}</style>
 </head>
 <body>
   <div class="app">
@@ -293,16 +293,16 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
           <div class="brand-sub">CREATE · SHARE · CONNECT</div>
         </div>
       </div>
-      <div class="row-gap" style="align-items:center"><button id="supportTopBtn" class="btn btn-sm btn-ghost" title="AI-поддержка">💬</button><button id="topUpBtn" class="star-pill">★ <span id="starBalance">420</span></button></div>
+      <div class="row-gap" style="align-items:center"><button id="topUpBtn" class="star-pill">Тест ★ <span id="starBalance">420</span></button></div>
     </header>
 
-    <aside class="vibe-banner"><small>NEW · TEST LAB</small><strong>Создай свой вайб ✦</strong><span>Мемы, коллекции и тестовый маркет</span><a href="./vibe/">Открыть VIBE Lab →</a></aside><main id="screen" class="content"></main>
+    <main id="screen" class="content"></main>
 
     <nav class="nav" id="nav">
       <button data-tab="studio" class="active"><span class="nav-ico">✨</span><span>Студия</span></button>
       <button data-tab="drops"><span class="nav-ico">🛍️</span><span>Маркет</span></button>
       <button data-tab="raids"><span class="nav-ico">⚔️</span><span>Батлы</span></button>
-      <button data-tab="profile"><span class="nav-ico">👤</span><span>Профиль</span></button>
+      <button data-tab="collection"><span class="nav-ico">▧</span><span>Работы</span></button><button data-tab="profile"><span class="nav-ico">👤</span><span>Профиль</span></button>
     </nav>
   </div>
 
@@ -648,154 +648,25 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
       }
 
       function renderStudio() {
-        var a = activeAsset();
-        var themeCls = state.chatTheme === 'light' ? 'chat-light' : state.chatTheme === 'grad' ? 'chat-grad' : 'chat-dark';
-        var presetsHtml = PRESETS.map(function (p) {
-          return '<button class="preset ' + (p.id === state.selectedPreset ? 'active' : '') + '" data-preset="' + p.id + '">' +
-            '<span class="preset-emoji">' + p.emoji + '</span>' + p.label + '</button>';
-        }).join('');
-
-        var galleryHtml = state.assets.map(function (x) {
-          return '<button class="thumb ' + (x.id === a.id ? 'active' : '') + '" data-asset="' + x.id + '">' +
-            '<div class="thumb-art ' + x.cls + '">' + x.emoji + '<span class="' + (x.wm ? 'wm-tag' : 'hd-tag') + '">' + (x.wm ? 'WM' : 'HD') + '</span></div>' +
-            '<div class="thumb-lbl">' + x.label + '</div></button>';
-        }).join('');
-
-        var genBtn = state.freeQuotaLeft > 0
-          ? '<button id="btnGenFree" class="btn btn-primary">Создать бесплатно (1/1 сегодня + WM)</button>'
-          : state.rewardedAvailable
-            ? '<button id="btnGenVideo" class="btn btn-green" style="width:100%">▶ Открыть 2-ю генерацию за видео</button>'
-            : '<button id="btnGenPaid" class="btn btn-gold" style="width:100%">Создать HD без знака · 35 ★</button>';
-
-        return '' +
-          '<div class="chat-box ' + themeCls + '">' +
-            '<div class="row-between">' +
-              '<span style="font-size:10px;font-weight:600;opacity:.85">Тап по стикеру = полный экран</span>' +
-              '<button id="btnTheme" class="btn btn-sm btn-ghost">Тема: ' + (state.chatTheme === 'dark' ? 'Тёмная' : state.chatTheme === 'light' ? 'Светлая' : 'Град.') + '</button>' +
-            '</div>' +
-            '<div class="bubble-in">Скинь свой стикер в чат 👀</div>' +
-            '<button id="openLbBubble" class="bubble-out">' +
-              (state.isGenerating
-                ? '<div class="sticker-box g-violet shimmer" style="font-size:11px;padding:8px;text-align:center">' + state.genStep + '</div>'
-                : '<div class="sticker-box ' + a.cls + '">' + a.emoji + '<span class="' + (a.wm ? 'wm-tag' : 'hd-tag') + '">' + (a.wm ? 'AURA' : 'HD') + '</span></div>') +
-              '<div class="sticker-caption">' + a.title + ' · 19:37 ✓✓</div>' +
-            '</button>' +
-            '<div class="row-gap">' +
-              (a.wm
-                ? '<button id="btnHeroWm" class="btn btn-gold flex1">' + (state.cleanCredits > 0 ? 'Снять WM (1 HD)' : 'Убрать WM · 35 ★') + '</button>'
-                : '<button id="btnHeroShare" class="btn btn-sky flex1">Отправить в чат</button>') +
-              '<button id="btnStory" class="btn btn-ghost">Stories</button>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-            '<div class="row-between">' +
-              '<span class="title-xs">AI-студия</span>' +
-              '<span class="muted">Квота: ' + state.freeQuotaLeft + '/1' + (state.cleanCredits > 0 ? ' · +' + state.cleanCredits + ' HD' : '') + '</span>' +
-            '</div>' +
-            '<div class="presets">' + presetsHtml + '</div>' +
-            '<textarea id="promptInput" rows="2" placeholder="Опишите стикер...">' + state.prompt + '</textarea>' +
-            genBtn +
-          '</div>' +
-
-          '<div>' +
-            '<div class="row-between" style="margin-bottom:6px"><strong style="font-size:12px">Ваши стикеры (' + state.assets.length + ')</strong><span class="muted">Тап = превью</span></div>' +
-            '<div class="gallery">' + galleryHtml + '</div>' +
-          '</div>';
+        var presetsHtml = PRESETS.map(function(p){return '<button class="preset '+(p.id===state.selectedPreset?'active':'')+'" data-preset="'+p.id+'"><span class="preset-emoji">'+p.emoji+'</span>'+p.label+'</button>';}).join('');
+        return '<section class="pagehead"><small>CREATE YOUR VIBE</small><h1>Создавай.</h1><p>Выбери стиль и опиши свою идею.</p></section>'+
+        '<section class="card"><h2>Стикеры</h2><div class="presets">'+presetsHtml+'</div><label for="promptInput">Твоя идея</label><textarea id="promptInput" rows="3" placeholder="Например, кот в наушниках">'+escVibe(state.prompt)+'</textarea>'+
+        (state.freeQuotaLeft>0?'<button id="btnGenFree" class="btn btn-primary">Создать тестовый стикер</button>':'<button id="btnGenPaid" class="btn btn-primary">Создать HD · 35 тестовых ★</button>')+
+        '<p class="muted">Демонстрация генерации, не настоящий ИИ.</p></section>'+
+        '<a class="menurow" href="./vibe/?tab=studio">Редактор мемов и PNG <span>→</span></a>';
       }
-
-      function renderDrops() {
-        return '<div class="card"><div class="title-xs">Лимитированные серии</div><div class="title-md">Сезон 04 · Cyber Aura</div><div class="muted">Честный тираж без фейковых таймеров.</div></div>' +
-          state.drops.map(function (d) {
-            var pct = Math.max(8, Math.round(((d.total - d.left) / d.total) * 100));
-            return '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-              '<div class="row-gap" style="align-items:center">' +
-                '<div class="thumb-art ' + d.cls + '" style="width:52px;height:52px;font-size:28px;margin:0">' + d.emoji + '</div>' +
-                '<div class="flex1">' +
-                  '<div class="row-between"><strong style="font-size:13px">' + d.name + '</strong><span style="font-size:10px;color:#fbbf24">' + d.left + '/' + d.total + '</span></div>' +
-                  '<div class="muted">' + d.creator + '</div>' +
-                  '<div class="bar" style="margin-top:6px"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="row-gap">' +
-                (d.owned
-                  ? '<button class="btn btn-sky flex1" data-gift="' + d.id + '">Подарить другу</button>'
-                  : '<button class="btn btn-gold flex1" data-buy="' + d.id + '">Купить · ' + d.price + ' ★</button>' +
-                    '<button class="btn btn-ghost" data-try="' + d.preset + '">Примерить</button>') +
-              '</div>' +
-            '</div>';
-          }).join('');
+      function escVibe(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+      function renderCollection(){
+        return '<section class="pagehead"><small>YOUR COLLECTION</small><h1>Мои работы</h1><p>Открой работу, чтобы посмотреть детали.</p></section><div class="vibegrid">'+state.assets.map(function(a){return '<button class="workcard" data-asset="'+a.id+'"><div class="workart '+a.cls+'">'+a.emoji+'</div><strong>'+escVibe(a.title)+'</strong><small>'+(a.wm?'С водяным знаком':'HD')+'</small></button>';}).join('')+'</div><a class="menurow" href="./vibe/?tab=collection">Коллекция лицензий (тест) <span>→</span></a>';
       }
-
-      function renderRaids() {
-        var pct = Math.round((state.raid.current / state.raid.target) * 100);
-        return '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-          '<div class="row-between"><div><div class="title-xs">Групповой рейд</div><div class="title-md">Crypto Squad</div></div><strong style="color:#38bdf8">' + state.raid.current + '/' + state.raid.target + '</strong></div>' +
-          '<div class="bar"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-          '<div class="muted">При 10 участниках вся группа открывает эксклюзивный стикерпак.</div>' +
-          '<div class="row-gap">' +
-            '<button id="btnJoinRaid" class="btn ' + (state.raid.joined ? 'btn-green' : 'btn-primary') + ' flex1">' + (state.raid.joined ? 'Заряд внесён ✓' : 'Внести заряд (+50 Aura)') + '</button>' +
-            '<button id="btnBoostRaid" class="btn btn-gold">Буст · 25 ★</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div class="row-between"><span class="title-xs">Гильдии (чаты Telegram)</span><button id="btnCreateGuild" class="btn btn-sm btn-primary" style="width:auto">+ Создать</button></div>' +
-          state.guilds.map(function (g) {
-            return '<div class="row-between" style="padding:5px 0"><span>' + g.medal + ' ' + g.name + (g.mine ? ' <em style="color:#34d399;font-size:10px">(твоя)</em>' : '') + '</span><strong style="color:#c4b5fd">' + g.xp.toLocaleString('ru-RU') + ' XP</strong></div>';
-          }).join('') +
-        '</div>';
+      function renderDrops(){
+        return '<section class="pagehead"><small>CREATOR MARKET</small><h1>Маркет</h1><p>Тестовый каталог цифровых работ.</p></section><div class="vibegrid">'+state.drops.map(function(d){return '<article class="workcard"><div class="workart '+d.cls+'">'+d.emoji+'</div><strong>'+escVibe(d.name)+'</strong><small>'+escVibe(d.creator)+' · демо</small>'+(d.owned?'<span>В коллекции</span>':'<button class="btn btn-primary" data-buy="'+d.id+'">'+d.price+' ★</button>')+'</article>';}).join('')+'</div><a class="menurow" href="./vibe/?tab=market">Тест перепродажи лицензий <span>→</span></a>';
       }
-
-      function renderProfile() {
-        return '<div class="card row-gap" style="align-items:center">' +
-          '<div class="logo" style="width:44px;height:44px;font-size:20px">D</div>' +
-          '<div class="flex1"><div class="title-md">Dima · ' + state.tier + '</div><div class="muted">Aura Points: ' + state.aura + ' · Антифрод: 96/100</div></div>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div class="row-between"><strong>Aura Pro</strong><strong style="color:#fbbf24">299 ★/мес</strong></div>' +
-          '<div class="muted">Окупается с 9-го стикера · без рекламы · приоритетная очередь.</div>' +
-          '<button id="btnBuyPro" class="btn btn-gold" style="width:100%">' + (state.tier === 'Pro' ? 'Pro активна ✓' : 'Попробовать Pro (1-й мес 149 ★)') + '</button>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div class="row-between"><span class="title-xs">Рефералка (L1 / L2)</span><span class="muted">10% / 3%</span></div>' +
-          '<div class="grid3">' +
-            '<div class="stat"><div class="stat-val">18/43</div><div class="stat-lbl">L1 / L2</div></div>' +
-            '<div class="stat"><div class="stat-val">' + state.refHeld + ' ★</div><div class="stat-lbl">Холд 21 дн</div></div>' +
-            '<div class="stat"><div class="stat-val" style="color:#34d399">' + state.refAvailable + ' ★</div><div class="stat-lbl">Доступно</div></div>' +
-          '</div>' +
-          '<button id="btnClaimRef" class="btn btn-green" style="width:100%">Забрать ' + state.refAvailable + ' ★ на баланс</button>' +
-        '</div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
-          '<div class="row-between"><div><strong style="font-size:13px">Для брендов / каналов (B2B)</strong><div class="muted">AI-автоответчик и Stars-клуб</div></div><button id="btnB2B" class="switch ' + (state.b2bOpen ? 'on' : '') + '"></button></div>' +
-          (state.b2bOpen
-            ? '<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:10px">' +
-                '<div class="muted" style="color:#34d399;font-size:10px">🔒 RLS-изоляция каналов · Rate-limit 5 msg/мин · Dedup msg_id</div>' +
-                '<div class="grid2">' +
-                  '<div class="stat"><div class="stat-val" style="color:#fbbf24">48 250 ★</div><div class="stat-lbl">Выручка канала</div></div>' +
-                  '<div class="stat"><div class="stat-val">142</div><div class="stat-lbl">Подписчиков</div></div>' +
-                '</div>' +
-                '<div class="muted">К выводу: <strong>$627</strong> ($0.013/★) · В TG Ads: <strong style="color:#38bdf8">$965</strong> ($0.02/★, +53.8%)</div>' +
-                '<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">' +
-                  '<div class="row-between"><strong style="font-size:12px">AI-автоответчик в ЛС</strong><button id="btnB2BAgent" class="btn btn-sm ' + (state.b2bAgentOn ? 'btn-green' : 'btn-ghost') + '">' + (state.b2bAgentOn ? 'Вкл' : 'Выкл') + '</button></div>' +
-                  '<div class="row-between"><span class="muted">Дневной лимит (анти-слив)</span><strong style="font-size:11px">' + state.b2bTokenCap.toLocaleString('ru-RU') + ' ток/день</strong></div>' +
-                '</div>' +
-                '<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">' +
-                  '<div class="row-between"><strong style="font-size:12px">Закрытый клуб (Stars)</strong><strong style="color:#fbbf24;font-size:12px">' + state.b2bClubPrice + ' ★/мес</strong></div>' +
-                  '<div class="row-gap">' +
-                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="299">299 ★</button>' +
-                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="499">499 ★</button>' +
-                    '<button class="btn btn-sm btn-ghost flex1" data-clubprice="990">990 ★</button>' +
-                  '</div>' +
-                  '<div class="muted" style="font-size:10px">Комиссия Aura: 10% (' + Math.round(state.b2bClubPrice * 0.1) + ' ★) · Тебе: 90% (' + Math.round(state.b2bClubPrice * 0.9) + ' ★)</div>' +
-                '</div>' +
-                '<div class="row-gap">' +
-                  '<button id="btnB2BCampaign" class="btn btn-primary flex1">Дроп канала · 500 ★ (' + state.b2bCampaigns + ')</button>' +
-                  '<button id="btnB2BUpgrade" class="btn btn-gold flex1">' + (state.tier === 'Business' ? 'Business ✓' : 'Business · 1990 ★') + '</button>' +
-                '</div>' +
-              '</div>'
-            : '') +
-        '</div>' +
-        '<button id="btnOpenSupportProf" class="btn btn-ghost" style="width:100%">💬 AI-поддержка и помощь</button>';
+      function renderRaids(){
+        return '<section class="pagehead"><small>COMMUNITY</small><h1>Батлы</h1><p>Творческие задания и совместные коллекции.</p></section><section class="card"><h2>Командный челлендж</h2><p>Демонстрационный прогресс: '+state.raid.current+' / '+state.raid.target+'</p><div class="bar"><div class="bar-fill" style="width:'+Math.min(100,state.raid.current/state.raid.target*100)+'%"></div></div><button id="btnJoinRaid" class="btn btn-primary">'+(state.raid.joined?'Ты участвуешь ✓':'Присоединиться бесплатно')+'</button></section>';
+      }
+      function renderProfile(){
+        return '<section class="pagehead"><small>YOUR SPACE</small><h1>Профиль</h1><p>Настройки и возможности аккаунта.</p></section><section class="card"><h2>Тариф '+escVibe(state.tier)+'</h2><p>Премиальные функции · тестовый режим</p><button id="btnBuyPro" class="btn btn-primary">'+(state.tier==='Pro'?'Pro активен':'Посмотреть Pro · 149 ★')+'</button></section><a class="menurow" href="./vibe/?tab=profile">Кабинет автора · демо <span>→</span></a><button id="btnOpenSupportProf" class="menurow">Помощь и поддержка <span>→</span></button><p class="muted">Реальных платежей, начислений и вывода средств нет.</p>';
       }
 
       function render() {
@@ -803,6 +674,7 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
         if (state.tab === 'studio') screen.innerHTML = renderStudio();
         else if (state.tab === 'drops') screen.innerHTML = renderDrops();
         else if (state.tab === 'raids') screen.innerHTML = renderRaids();
+        else if (state.tab === 'collection') screen.innerHTML = renderCollection();
         else screen.innerHTML = renderProfile();
 
         var navBtns = document.querySelectorAll('#nav button');
@@ -810,6 +682,7 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
           navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === state.tab);
         }
         bind();
+        if(state.tab==='collection') document.querySelectorAll('[data-asset]').forEach(function(b){b.onclick=function(){openLightbox(b.getAttribute('data-asset'));};});
       }
 
       function bind() {
@@ -989,7 +862,7 @@ html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 7
         navBtns[i].onclick = function () { state.tab = this.getAttribute('data-tab'); render(); };
       }
       document.getElementById('topUpBtn').onclick = openTopUp;
-      document.getElementById('supportTopBtn').onclick = openSupport;
+      
       document.getElementById('modal').onclick = function (e) { if (e.target.id === 'modal') closeModal(); };
       document.getElementById('lightbox').onclick = function (e) { if (e.target.id === 'lightbox') closeLightbox(); };
 
