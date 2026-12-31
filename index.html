@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Aura — AI Sticker Studio</title>
+  <title>AURA VIBE — Creative Studio</title>
   <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <style>
     :root {
@@ -277,7 +277,11 @@
     .sup-me { align-self: flex-end; background: rgba(56,189,248,0.22); border: 1px solid rgba(56,189,248,0.3); color: #f8fafc; }
     .sup-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .sup-chip { white-space: nowrap; font-size: 10px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #e2e8f0; cursor: pointer; }
-  </style>
+  
+:root{--bg:#171421;--card:#2b2539;--border:#433950;--text:#faf8ff;--muted:#c3b9d0;--accent:#d9fa78;--accent2:#b69cff}
+html,body{background:radial-gradient(500px circle at 0% 0%,#38234f,transparent 70%),#171421}
+.topbar,.nav{background:#201a2e}.logo{background:#d9fa78;color:#171421}.brand-title{color:#d9fa78;font-size:17px;letter-spacing:.04em}.brand-sub{font-size:9px}.card{border-radius:22px}.btn-primary,.star-pill{background:#d9fa78;color:#171421}.nav button.active{background:#d9fa78;color:#171421}.nav button{min-height:48px}.btn{min-height:40px}.btn-sm{min-height:32px}.vibe-banner{margin:14px 14px 0;padding:18px;border:1px solid #655080;border-radius:22px;background:linear-gradient(120deg,#352748,#242032);display:grid;gap:7px}.vibe-banner small{color:#d9fa78;font-size:10px;letter-spacing:.15em}.vibe-banner strong{font-size:24px}.vibe-banner span{color:#d4c9e2;font-size:13px}.vibe-banner a{display:block;text-align:center;background:#d9fa78;color:#171421;text-decoration:none;font-weight:800;padding:12px;border-radius:13px;margin-top:4px}
+</style>
 </head>
 <body>
   <div class="app">
@@ -285,19 +289,19 @@
       <div class="brand">
         <div class="logo">A</div>
         <div>
-          <div class="brand-title">Aura Studio</div>
-          <div class="brand-sub">v2.1 · Zero-CDN build</div>
+          <div class="brand-title">AURA VIBE ✦</div>
+          <div class="brand-sub">CREATE · SHARE · CONNECT</div>
         </div>
       </div>
       <div class="row-gap" style="align-items:center"><button id="supportTopBtn" class="btn btn-sm btn-ghost" title="AI-поддержка">💬</button><button id="topUpBtn" class="star-pill">★ <span id="starBalance">420</span></button></div>
     </header>
 
-    <main id="screen" class="content"></main>
+    <aside class="vibe-banner"><small>NEW · TEST LAB</small><strong>Создай свой вайб ✦</strong><span>Мемы, коллекции и тестовый маркет</span><a href="./vibe/">Открыть VIBE Lab →</a></aside><main id="screen" class="content"></main>
 
     <nav class="nav" id="nav">
       <button data-tab="studio" class="active"><span class="nav-ico">✨</span><span>Студия</span></button>
-      <button data-tab="drops"><span class="nav-ico">🛍️</span><span>Дропы</span></button>
-      <button data-tab="raids"><span class="nav-ico">⚔️</span><span>Рейды</span></button>
+      <button data-tab="drops"><span class="nav-ico">🛍️</span><span>Маркет</span></button>
+      <button data-tab="raids"><span class="nav-ico">⚔️</span><span>Батлы</span></button>
       <button data-tab="profile"><span class="nav-ico">👤</span><span>Профиль</span></button>
     </nav>
   </div>
