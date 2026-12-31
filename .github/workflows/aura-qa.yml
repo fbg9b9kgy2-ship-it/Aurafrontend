@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tester: [creator, trader, economist, guardian, gamer, ux]
+        tester: [creator, trader, economist, guardian, gamer, ux, journey, resale, accessibility]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -87,6 +87,38 @@ jobs:
                   await tab(n);
                   assert.ok(await page.locator('#screen h1').isVisible());
                   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow: '+n);
+                }
+              }
+              if(role==='journey'){
+                await page.goto('http://127.0.0.1:8765/vibe/');
+                await page.locator('#caption').fill('QA original');
+                await page.getByRole('button',{name:'Создать карточку'}).click();
+                assert.ok(await page.getByText('QA original',{exact:true}).isVisible());
+                const download=page.waitForEvent('download');
+                await page.getByRole('button',{name:'Скачать PNG'}).click();
+                assert.equal((await download).suggestedFilename(),'aura.png');
+                await page.getByRole('button',{name:'Маркет',exact:true}).click();
+                await page.getByRole('button',{name:'39 ⭐'}).click();
+                assert.ok(await page.getByRole('button',{name:'39 ⭐'}).isDisabled());
+              }
+              if(role==='resale'){
+                await page.goto('http://127.0.0.1:8765/vibe/?tab=market');
+                await page.getByRole('button',{name:'39 ⭐'}).click();
+                assert.equal(await page.locator('#balance').innerText(),'⭐ 961');
+                await page.getByRole('button',{name:'Коллекция',exact:true}).click();
+                await page.getByRole('button',{name:'Тест перепродажи за 59 ⭐'}).click();
+                assert.equal(await page.locator('#balance').innerText(),'⭐ 1005.25');
+                await page.getByRole('button',{name:'Профиль',exact:true}).click();
+                assert.ok((await page.locator('#view').innerText()).includes('98.00'));
+              }
+              if(role==='accessibility'){
+                for(const width of [320,390,430]){
+                  await page.setViewportSize({width,height:844});
+                  for(const n of ['studio','drops','raids','collection','profile']){
+                    await tab(n);
+                    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width+' '+n);
+                    assert.equal(await page.locator('#nav button.active').count(),1);
+                  }
                 }
               }
               assert.deepEqual(errors,[]);
